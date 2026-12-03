@@ -38,6 +38,15 @@ ap.add_argument('--age-decay', type=float, default=0.5)
 ap.add_argument('--fit-steps', type=int, default=800)
 ap.add_argument('--lr', type=float, default=1e-4)
 ap.add_argument('--rollback', type=float, default=1.3, help='revert if the practice objective > this x the best so far')
+ap.add_argument('--practice-fixed', type=int, default=0, help='(11-26, append-only) 1: the SAME practice goals every iteration '
+                '(paired comparison, as pogo --pert-fixed 1 / the car\'s kept trial); 0: redrawn each iteration (the old behaviour)')
+ap.add_argument('--rollback-ref', default='best', choices=['best', 'last'], help='(11-26, append-only) compare the practice objective '
+                'with the BEST so far (old) or the LAST KEPT iteration (pogo / car rule)')
+ap.add_argument('--eval-every', type=int, default=1, help='(11-26, append-only) score the eval goals every k iterations '
+                '(and after the last); 1 = every iteration (the old behaviour). For the long drone-soccer-budget runs.')
+ap.add_argument('--rma-mode', default='', choices=['', 'teacher', 'student'], help='(11-26, append-only) the RMA baseline '
+                '(ilc_go1lla/rmasim.py): --params = the RMA teacher; student = pi(s, phi(history)) with --rma-adapt, teacher = true z')
+ap.add_argument('--rma-adapt', default='', help='(11-26) adaptation module pickle (scripts/rma_adapt_goalwalker.py)')
 ap.add_argument('--seed', type=int, default=0)
 ap.add_argument('--out', required=True)
 a = ap.parse_args()
@@ -52,8 +61,13 @@ def emit(d):
 
 
 CASE_P = parse_case(a.case)
-real = GS.GoalSimWalker(a.params, a.variant, **CASE_P)
-nom = GS.GoalSimWalker(a.params, a.variant)
+if a.rma_mode:
+    from ilc_go1lla import rmasim as RM
+    real = RM.RMASimWalker(a.params, a.rma_adapt or None, a.rma_mode, a.variant, **CASE_P)
+    nom = RM.RMASimWalker(a.params, a.rma_adapt or None, a.rma_mode, a.variant)
+else:
+    real = GS.GoalSimWalker(a.params, a.variant, **CASE_P)
+    nom = GS.GoalSimWalker(a.params, a.variant)
 KIN = S.LegKin(real.env.mj_model)
 W = a.window
 NR = GS.NRS[a.rows]
@@ -169,13 +183,14 @@ def refit(pol, buf):
 rng_p = np.random.default_rng(100 + a.seed)
 pol = pol0
 best = dict(J=np.inf, pol=pol0)
+last = dict(J=np.inf, pol=pol0)
 cap = a.cap
 buf = []
 emit(dict(it=-1, kind='eval_zero_shot', case=a.case, rows=a.rows, eval=score(real, EVAL_GOALS)))
 emit(dict(it=-1, kind='eval_nominal_robot', eval=score(nom, EVAL_GOALS)))
 for it in range(a.iters):
     set_policy(real, pol)
-    goals = goals_for(rng_p, a.practice)
+    goals = goals_for(rng_p, a.practice) if not (a.practice_fixed and it > 0) else goals
     targets, Js, falls = [], [], 0
     for g in goals:
         out, kf, e, n = fly(real, g)
@@ -202,18 +217,21 @@ for it in range(a.iters):
         targets.append(dict(obs=cut['obs_state'], tgt=np.clip(cut['a'] + du, -1, 1)))
     J = float(np.mean(Js))
     rolled = False
-    if J > a.rollback * best['J'] and np.isfinite(best['J']):
-        pol, cap, rolled = best['pol'], cap * 0.7, True
+    ref = best if a.rollback_ref == 'best' else last
+    if J > a.rollback * ref['J'] and np.isfinite(ref['J']):
+        pol, cap, rolled = ref['pol'], cap * 0.7, True
         buf = [b for b in buf if b['age'] > 0]
     else:
         if J < best['J']:
             best = dict(J=J, pol=pol)
+        last = dict(J=J, pol=pol)                    # (11-26) the network this iteration flew, kept
         for b in buf:
             b['age'] += 1
         buf += [dict(b, age=0) for b in targets]
         pol, loss = refit(pol, buf) if buf else (pol, None)
     set_policy(real, pol)
     emit(dict(it=it, practice_falls=falls, practice_J=J, rolled_back=rolled, cap=cap,
-              n_targets=sum(len(b['obs']) for b in buf), eval=score(real, EVAL_GOALS)))
+              n_targets=sum(len(b['obs']) for b in buf),
+              eval=score(real, EVAL_GOALS) if ((it + 1) % a.eval_every == 0 or it == a.iters - 1) else None))
     pickle.dump(dict(norm=norm_p, pol=pol), open(os.path.join(a.out, f'policy_it{it}.pkl'), 'wb'))
 emit(dict(done=True, real_walks=a.iters * a.practice))

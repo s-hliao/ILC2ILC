@@ -184,7 +184,10 @@ def make_G(walker, out, goal, W=10, pos_scale=0.05, yaw_scale=0.1, measured_sat=
         x0 = raw_obs(meas['p'][k], meas['R'][k], meas['v'][k], meas['w'][k], st * qh0 + (1 - st) * qm,
                      st * qdh0 + (1 - st) * qdm, meas['last_a'][k], k)
         o = meas['obs'][k]
-        return (o + (x1 - x0)).astype(o.dtype)
+        dx = x1 - x0
+        if o.shape[-1] > dx.shape[-1]:                     # (11-26) RMA input [s, z_in]: z_in held at its logged value
+            dx = jnp.concatenate([dx, jnp.zeros(o.shape[-1] - dx.shape[-1], dx.dtype)])
+        return (o + dx).astype(o.dtype)
 
     def srb_step(p, R, v, w, F, r_feet):
         Iw_inv = R @ jnp.linalg.inv(I_b) @ R.T

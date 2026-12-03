@@ -89,6 +89,8 @@ ap.add_argument('--save-at', type=int, nargs='*', default=[], help='save the per
                 '(<out>/it<k>/<robot>_policy.npz) WITHOUT the evaluation --eval-at runs (the flow analysis, '
                 'log/dilc/flows/pogo; append-only, default off)')
 ap.add_argument('--gpu', default=None)
+ap.add_argument('--dump-gn', default='', help='(2026-11-24, append-only, for the stage video) save each kept '
+                'iteration\'s GN inputs and action targets per robot: <dir>/<robot>_it<k>.npz (x, a, mu, step, valid, goals)')
 a = ap.parse_args()
 if a.gpu is not None:
     os.environ['CUDA_VISIBLE_DEVICES'] = a.gpu
@@ -326,6 +328,11 @@ def main():
                         pos[r].append(dict(it=it, goal=gi, cos=float(d_pred @ d_meas / np.linalg.norm(d_pred) / np.linalg.norm(d_meas)),
                                            ratio=float(np.linalg.norm(d_meas) / np.linalg.norm(d_pred))))
                 pending[r][gi] = (vrow[gi], e[gi], de[gi])
+            if a.dump_gn:                             # (2026-11-24) the update's requested action change, per trial
+                os.makedirs(a.dump_gn, exist_ok=True)
+                np.savez(os.path.join(a.dump_gn, f'{r}_it{it}.npz'), x=res['x'][rr], a=res['a'][rr], mu=res['mu'][rr],
+                         obs=res['obs'][rr], step=step, valid=valid, goals=Gb[rr], err=res['err'][rr],
+                         J=np.asarray(J), Jp=np.asarray(Jp), cap=float(cap[r]))
             for gi in range(len(GOALS)):
                 v = valid[gi]
                 data[r].append(dict(obs=res['obs'][rr][gi][v], y=(res['mu'][rr][gi] + step[gi])[v], it=it))

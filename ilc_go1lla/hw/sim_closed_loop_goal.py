@@ -37,6 +37,8 @@ ap.add_argument('--mocap-offset', type=float, nargs=3, default=[0.010, 0.0, -0.0
 ap.add_argument('--body-yaw-deg', type=float, default=89.07)
 ap.add_argument('--save-dir', default='')
 ap.add_argument('--seed', type=int, default=0)
+ap.add_argument('--cone', default='', choices=['', 'pyramidal', 'elliptic'], help='(11-25, append-only) friction cone for any case; '
+                '"" keeps the model\'s own (foamshear: elliptic, otherwise the playground default)')
 a = ap.parse_args()
 sys.path.insert(0, a.mocap)
 from ws_mocap import MocapProcessor                                     # noqa: E402
@@ -73,6 +75,8 @@ elif a.case.startswith('foam:'):
     fv = [float(x) for x in a.case.split(':')[1].split(',')]
     tc, wd, dr = fv[0], fv[1], (fv[2] if len(fv) > 2 else 1.0)          # (11-24) optional damping ratio
     m.geom_solref[0] = [tc, dr]; m.geom_solimp[0] = [0.0, 0.95, wd, 0.5, 2.0]
+if a.cone:                                                               # (11-25) the deployment-foam model needs elliptic cones
+    m.opt.cone = mujoco.mjtCone.mjCONE_ELLIPTIC if a.cone == 'elliptic' else mujoco.mjtCone.mjCONE_PYRAMIDAL
 d = mujoco.MjData(m)
 pol = C.Policy(a.npz)
 rng = np.random.default_rng(a.seed)
