@@ -25,7 +25,7 @@ INK, MUTED, GRID = "#222222", "#777777", "#e4e4e4"
 # the pogo figures' colours / markers per arm (sim arms; the real-data arms reuse their source arm's colour)
 # (2026-12-02) the user's colour coding, as pogo_budget_*_1202: ours red, PPO-based orange, RMA blue, FADA teal
 RED, RED2, ORG, ORG2, BLU, TEAL = "#d7301f", "#ef6548", "#e08214", "#f2a93b", "#2f6fd0", "#2a9d8f"
-STY = {"DistILC": (RED, "o", "-"), "DistILC + DR": (RED2, "^", "-"),
+STY = {"DistILC": (RED, "^", "-"), "DistILC + DR": (RED2, "v", "-"),
        "PPO + DR + DistILC": (ORG2, "^", "-"), "PPO + DR + PPO on robot": (ORG2, "", "--"), "PPO + DR + GPS": (ORG2, "x", "-."),
        "PPO": (ORG, "o", "-"), "PPO + DR": (ORG2, "^", "-"),
        "RMA": (BLU, "^", "-"), "RMA, zero-shot": (BLU, "^", "none"), "RMA + DistILC": (BLU, "s", "-"),
@@ -74,6 +74,8 @@ def panel_fig(D, key, xf, ticks, xlabel, name):
     for ax, (pk, title, n, unit) in zip(axs, P):
         style(ax)
         for arm, per in D[key].items():
+            if all(len(v) <= 1 for v in per.values()):     # (2026-12-03, user) no continuation (best iteration = zero-shot): not drawn
+                continue
             if per.get(pk):
                 draw(ax, arm, per[pk], xf, LAB[key].get(arm, arm), caps.get(pk))
         ax.set_title(f"{TITLES.get(pk, title)} ({n} {unit})", fontsize=7.5, color=INK, pad=3)
@@ -97,6 +99,10 @@ def panel_fig(D, key, xf, ticks, xlabel, name):
         for hh, ll in zip(*ax.get_legend_handles_labels()):
             if ll not in l:
                 h.append(hh); l.append(ll)
+    ORDER = ["DistILC", "DistILC + DR", "PPO + DR + DistILC", "PPO + DR + PPO on robot", "FADA + adaptation",
+             "FADA (RMA) + adaptation", "PPO + DR + GPS", "RMA", "RMA + DistILC"]       # (2026-12-03, user) the pogo figure's order
+    rank = [ORDER.index(a) if a in ORDER else len(ORDER) for a in (next((k for k in D[key] if LAB[key].get(k, k) == ll), ll) for ll in l)]
+    h, l = [h[i] for i in np.argsort(rank, kind="stable")], [l[i] for i in np.argsort(rank, kind="stable")]
     if D.get("legend_right"):                               # (2026-11-10) one-panel figures: the legend beside the panel
         fig.legend(h, l, loc="center right", ncol=1, frameon=False, labelcolor=INK, handlelength=1.8, bbox_to_anchor=(1.0, 0.5))
         fig.tight_layout(rect=(0, 0, D["legend_right"], 1))

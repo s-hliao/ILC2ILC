@@ -35,8 +35,8 @@ TIERS = [("A", "A: within DR\nparameter ranges"), ("B", "B: outside DR\nparamete
 # (2026-12-02, user: the cleaner colour coding of their version) colour = starting policy family: ours red, PPO-based orange,
 # RMA blue, FADA teal; solid = with DistILC_hw (or the plain arm), dashed / dotted = baselines
 RED, RED2, ORG, ORG2, BLU, TEAL = "#d7301f", "#ef6548", "#e08214", "#f2a93b", "#2f6fd0", "#2a9d8f"
-STY = {"DistILC": (RED, "o", "-"),
-       "DistILC + DR": (RED2, "^", "-"),
+STY = {"DistILC": (RED, "^", "-"),
+       "DistILC + DR": (RED2, "v", "-"),
        "PPO": (ORG, "o", "-"),
        "PPO + DR": (ORG2, "^", "-"),
        "PPO + DR + DistILC": (ORG2, "^", "-"),
