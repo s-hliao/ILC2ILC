@@ -27,35 +27,45 @@ for f in glob.glob("/usr/share/fonts/truetype/msttcorefonts/[Tt]imes*.ttf"):
 plt.rcParams.update({"font.family": ["Times New Roman", "TeX Gyre Termes", "Nimbus Roman", "STIXGeneral", "DejaVu Sans"],
                      "mathtext.fontset": "stix", "font.size": 7, "pdf.fonttype": 42})
 
+# (2026-12-03, user: "larger symbols and text, especially the line graphs, but keep current size") the figure is
+# 7.16 in wide but placed at \linewidth (3.5 in), so everything prints at ~0.49x: FS scales every font / line / marker.
+FS = 1.55
+FT = 1.2   # (2026-12-05, user: "make font sizes ... bigger"): fonts only, x1.2 (lines / markers keep FS)
+plt.rcParams.update({"font.size": 7 * FS * FT})
+
 INK = "#222222"
 MUTED = "#777777"
 GRID = "#e4e4e4"
-TIERS = [("A", "A: within DR\nparameter ranges"), ("B", "B: outside DR\nparameter ranges"), ("C", "C: outside the DR\nmodel class")]
+TIERS = [("A", "A: within DR ranges"), ("B", "B: outside DR ranges"), ("C", "C: outside DR model class")]   # (2026-12-03) one line, larger font
 # arm -> (color, marker, linestyle); colors as the pogo data figures
 # (2026-12-02, user: the cleaner colour coding of their version) colour = starting policy family: ours red, PPO-based orange,
 # RMA blue, FADA teal; solid = with DistILC_hw (or the plain arm), dashed / dotted = baselines
 RED, RED2, ORG, ORG2, BLU, TEAL = "#d7301f", "#ef6548", "#e08214", "#f2a93b", "#2f6fd0", "#2a9d8f"
-STY = {"DistILC": (RED, "^", "-"),
-       "DistILC + DR": (RED2, "v", "-"),
-       "PPO": (ORG, "o", "-"),
-       "PPO + DR": (ORG2, "^", "-"),
-       "PPO + DR + DistILC": (ORG2, "^", "-"),
-       "PPO + DR + PPO on robot": (ORG2, "", "--"),
-       "PPO + DR + GPS": (ORG2, "x", "-."),
-       "RMA (DR)": (BLU, "^", "-"),
-       "RMA (DR), zero-shot": (BLU, "^", "none"),
-       "RMA + DistILC": (BLU, "s", "-"),
-       "FADA (DR)": (TEAL, "h", "-"),
-       "FADA (DR) + adaptation": (TEAL, "h", ":"),
-       "FADA (RMA) + adaptation": (TEAL, "H", "-.")}
+# (2026-12-03, user: "make all the ppos the same color, and the distilcsims the same color, and make all the distilchws upward
+# facing triangles, make non-distilc versions circles"): colour = starting family (DistILC_sim red, PPO orange, RMA blue,
+# FADA teal); marker ^ = a DistILC arm, o = everything else; within a colour the line style tells the arms apart
+DASH = (0, (2, 1.4))   # (2026-12-03, user: "the dashes for distilcsim with no dr have to be way more apparent" / "no long dash, short dash or dots"): short dashes; with DR = solid
+STY = {"DistILC": (RED, "^", DASH),
+       "DistILC + DR": (RED, "^", "-"),
+       "PPO": (ORG, "o", ":"),
+       "PPO + DR": (ORG, "o", "-"),
+       "PPO + DR + DistILC": (ORG, "^", "-"),
+       "PPO + DR + PPO on robot": (ORG, "o", "--"),
+       "PPO + DR + GPS": (ORG, "o", "-."),
+       "RMA (DR)": (BLU, "o", "-"),
+       "RMA (DR), zero-shot": (BLU, "o", "none"),
+       "RMA + DistILC": (BLU, "^", "-"),
+       "FADA (DR)": (TEAL, "o", "-"),
+       "FADA (DR) + adaptation": (TEAL, "o", ":"),
+       "FADA (RMA) + adaptation": (TEAL, "o", "-.")}
 SIM_END = {"DistILC": 33.0, "DistILC + DR": 33.0}     # (2026-10-30, user: "end ours at around 30 sim hours")
 # legend names: subscript sim = the simulation stage, hw = the hardware (real-robot) stage (the paper's \oursS / \oursH)
-SIM_N, HW_N = r"DistILC$_\mathrm{sim}$", r"DistILC$_\mathrm{hw}$"
+SIM_N, HW_N = r"DistILC$_\mathrm{train}$", r"DistILC$_\mathrm{deploy}$"   # \dilcT, \dilcD (2026-12-03)
 LAB = {"sim": {"DistILC": SIM_N, "DistILC + DR": SIM_N + " + DR"},
        "real": {"DistILC": SIM_N + " + " + HW_N, "DistILC + DR": SIM_N + " + DR + " + HW_N,
-                "PPO + DR + DistILC": "PPO + DR + " + HW_N, "PPO + DR + PPO on robot": r"PPO + DR + PPO$_\mathrm{hw}$",
-                "RMA + DistILC": "RMA + " + HW_N, "FADA (DR) + adaptation": "FADA (from PPO + DR) + adaptation",
-                "FADA (RMA) + adaptation": "FADA (from RMA) + adaptation"}}
+                "PPO + DR + DistILC": "PPO + DR + " + HW_N, "PPO + DR + PPO on robot": r"PPO + DR + PPO$_\mathrm{deploy}$",
+                "RMA + DistILC": "RMA + " + HW_N, "FADA (DR) + adaptation": "FADA (PPO + DR)",
+                "FADA (RMA) + adaptation": "FADA (RMA)"}}   # (2026-12-03) shortened for the larger font
 
 
 def style(ax):
@@ -63,22 +73,34 @@ def style(ax):
         ax.spines[s].set_visible(False)
     for s in ("left", "bottom"):
         ax.spines[s].set_color(MUTED)
-        ax.spines[s].set_linewidth(0.6)
-    ax.tick_params(colors=INK, labelsize=7, width=0.6, length=2.5)
-    ax.tick_params(which="minor", length=1.5, width=0.4, colors=MUTED)
-    ax.grid(True, axis="y", color=GRID, lw=0.5)
+        ax.spines[s].set_linewidth(0.6 * FS)
+    ax.tick_params(colors=INK, labelsize=7 * FS * FT, width=0.6 * FS, length=2.5 * FS)
+    ax.tick_params(which="minor", length=1.5 * FS, width=0.4 * FS, colors=MUTED)
+    ax.grid(True, axis="y", color=GRID, lw=0.5 * FS)
     ax.set_axisbelow(True)
 
 
-def draw(ax, arm, pts, xf, label):
+def draw(ax, arm, pts, xf, label, key="real"):
     col, mk, ls = STY[arm]
     a = np.array(pts, float)
     x = xf(a[:, 0])
     if len(a) > 1 and ls != "none":
-        ax.plot(x, a[:, 1], color=col, lw=1.1, ls=ls, marker=mk or None, ms=3.0, mec="white" if mk != "x" else col, mew=0.4 if mk != "x" else 0.9, label=label)
+        # (2026-12-03, user: "distilcsim should be a circle until it gets the distilc hw"): a DistILC arm's points are ^ only once
+        # DistILC_hw has been applied (real rollouts > 0); its zero-shot point, and DistILC_sim alone (sim panel), are o
+        if mk == "^" and (key == "sim" or a[0, 0] == 0):
+            tri = [i for i in range(len(a)) if key != "sim"]   # (2026-12-04, user: "starting triangle"): ^ from 0 rollouts on (was ^ only after DistILC_deploy)
+            ax.plot(x, a[:, 1], color=col, lw=1.1 * FS, ls=ls, zorder=2)
+            rest = [i for i in range(len(a)) if i not in tri]
+            for idx, m in ((tri, "^"), (rest, "o")):
+                if idx:
+                    ax.plot(x[idx], a[idx, 1], color=col, ls="none", marker=m, ms=3.0 * FS, mec="white", mew=0.4 * FS, zorder=2.1)
+            ax.plot([], [], color=col, lw=1.1 * FS, ls=ls, marker="o" if key == "sim" else "^", ms=3.0 * FS, mec="white",
+                    mew=0.4 * FS, label=label)                 # legend proxy
+            return
+        ax.plot(x, a[:, 1], color=col, lw=1.1 * FS, ls=ls, marker=mk or None, ms=3.0 * FS, mec="white" if mk != "x" else col, mew=(0.4 if mk != "x" else 0.9) * FS, label=label)
     else:
         ax.errorbar(x, a[:, 1], yerr=[a[:, 1] - a[:, 2], a[:, 3] - a[:, 1]], color=col, marker=mk,
-                    ms=4, ls="none", capsize=1.5, lw=0.8, label=label)
+                    ms=4 * FS, ls="none", capsize=1.5 * FS, lw=0.8 * FS, label=label)
 
 
 def panel_fig(D, key, xf, xticks, xlabel, name, ytop=None):
@@ -95,15 +117,22 @@ def panel_fig(D, key, xf, xticks, xlabel, name, ytop=None):
                 pts = [D["sim"]["PPO"][t][0]] + pts
             if key == "sim" and arm in SIM_END and pts:
                 pts = [p for p in pts if p[0] <= SIM_END[arm]]
+            if key == "real" and arm == "RMA (DR), zero-shot":
+                continue        # (2026-12-04, user: "remove rma zero shot")
             if arm == "RMA + DistILC" and pts and len(pts) == 1:
-                continue        # best iteration = the zero-shot policy (A / B): the RMA zero-shot marker already shows it
+                # (2026-12-04, user: "starting blue for distilc for the ones that didn't improve"): best iteration = the zero-shot
+                # policy (A / B), so RMA + DistILC_deploy is only its starting triangle, styled like the other arms' points
+                a = np.array(pts, float)
+                ax.plot(xf(a[:, 0]), a[:, 1], color=BLU, ls="none", marker="^", ms=3.0 * FS, mec="white", mew=0.4 * FS, zorder=2.1)
+                continue
             if pts:
-                draw(ax, arm, pts, xf, LAB[key].get(arm, arm).replace(" (DR)", ""))   # (2026-10-30, user: no "(DR)" on RMA / FADA)
-        ax.set_title(f"{title} ({len(D['tiers'][t])} robots)", fontsize=7.5, color=INK, pad=3)
+                draw(ax, arm, pts, xf, LAB[key].get(arm, arm).replace(" (DR)", ""), key)   # (2026-10-30, user: no "(DR)" on RMA / FADA)
+        ax.set_title(title, fontsize=7.5 * FS * FT, color=INK, pad=3)     # (2026-12-03) 12 robots per set: in the caption
         xt, xl = xticks
         ax.set_xticks(xf(np.array(xt, float)))
         ax.set_xticklabels(xl)
-        ax.set_xlabel(xlabel, color=INK)
+        if ax is axs[1]:
+            ax.set_xlabel(xlabel, color=INK)          # (2026-12-03) once, under the middle panel
         ax.set_ylim(0, ytop or ymax * 1.03)   # ytop: curves above it run off the top edge, clipped at the frame
     axs[0].set_ylabel("normalized error", color=INK)
     hl = {}
@@ -111,12 +140,14 @@ def panel_fig(D, key, xf, xticks, xlabel, name, ytop=None):
         for hh, ll in zip(*ax.get_legend_handles_labels()):
             hl.setdefault(ll, hh)
     l, h = list(hl), list(hl.values())
-    fig.legend(h, l, loc="lower center", ncol=4 if key == "sim" else 3, frameon=False, labelcolor=INK, handlelength=1.8,
-               columnspacing=1.1, bbox_to_anchor=(0.5, 0.0))
+    fig.legend(h, l, loc="lower center", ncol=4 if key == "sim" else 3, frameon=False, labelcolor=INK, handlelength=1.7, handletextpad=0.4,
+               columnspacing=0.6, labelspacing=0.2, bbox_to_anchor=(0.5, 0.0), borderaxespad=0.4, borderpad=0.1)   # (2026-12-05) no padding under the legend
     for txt in fig.legends[-1].get_texts():          # our method's arms in bold, as in the user's version
         if "DistILC" in txt.get_text():
             txt.set_fontweight("bold")
-    fig.tight_layout(rect=(0, 0.15 if key == "sim" else 0.215, 1, 1), w_pad=1.0)
+    fig.canvas.draw()                                # leave exactly the legend's height free below the panels
+    lb = fig.legends[-1].get_window_extent().transformed(fig.transFigure.inverted()).y1
+    fig.tight_layout(rect=(0, lb + 0.03, 1, 1), w_pad=0.6, pad=0.15)   # (2026-12-05, user: "leave some space for the legend to breathe")   # (2026-12-05, user: "use the white space ... to extend the graphs")
     for ext in ("pdf", "png"):
         fig.savefig(os.path.join(OUT, f"{name}.{ext}"), dpi=300)
     plt.close(fig)

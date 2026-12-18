@@ -19,6 +19,9 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.dirname(HERE)                                          # paper/final
 DATA = os.path.join(HERE, "flow_strip_data.npz")
+PS_FALLBACK = os.path.expanduser("~/docker_workspaces/distilc_data/viz_bundle_1124/pogo/code")   # portrait_style.py
+OUT_1202 = os.path.expanduser("~/Documents/figs_1202")                # the hop-strip version (2026-12-03)
+FH0, SH = 1.62, 1.30                                                 # flow row height, hop strip height (in)
 FL = "/home/henry/ilc_ws/log/dilc/flows"
 SERVO = "/home/henry/ilc_ws/log/pogo_servo"
 ROBOT, ARM = "real_offset", "nom_s0"
@@ -55,8 +58,9 @@ def main():
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib import font_manager
-    sys.path[:0] = [FL]
+    sys.path[:0] = [FL, PS_FALLBACK, os.path.join(OUT, "pogo_jump")]
     import portrait_style as ps
+    import pogo_jump as pj
 
     for f in glob.glob("/usr/share/fonts/truetype/msttcorefonts/[Tt]imes*.ttf"):
         font_manager.fontManager.addfont(f)
@@ -71,7 +75,9 @@ def main():
     panels = [(D["V"][k], D["O"][k], rf"$\pi_{k}$" + (" (real, before)" if k == 0 else "")) for k in range(K + 1)]
     panels.insert(0, (Vs, D["Os"], r"sim, $\pi_0$ (reference)"))   # (2026-10-30, user: the reference on the left, as before)
 
-    fig, axs = plt.subplots(1, len(panels), figsize=(7.16, 1.62), sharey=True)
+    FH = FH0 + SH
+    fy = lambda f: (SH + FH0 * f) / FH                               # flow-row fraction -> figure fraction
+    fig, axs = plt.subplots(1, len(panels), figsize=(7.16, FH), sharey=True)
     for i, (ax, (V, O, ttl)) in enumerate(zip(axs, panels)):
         dV = np.linalg.norm((V - Vs) / tol, axis=1)
         im = ps.background(ax, VV, HH, dV.reshape(HH.shape))
@@ -95,15 +101,15 @@ def main():
             s.set_color("#777777")
     axs[0].set_yticks([0.56, 0.62, 0.68])
     axs[0].set_ylabel("apex height (m)", fontsize=7, labelpad=1.5)
-    fig.supxlabel("apex speed (m/s)", fontsize=7, x=0.36, y=0.015)
+    fig.supxlabel("apex speed (m/s)", fontsize=7, x=0.36, y=fy(0.015))
     from matplotlib.lines import Line2D
     fig.legend([Line2D([], [], ls="none", marker="*", color="white", mec=ps.INK, mew=0.6, ms=6.5),
                 Line2D([], [], ls="none", marker="o", color=ps.RUN, mec="white", mew=0.3, ms=3),
                 Line2D([], [], color=ps.INK, lw=0.8, marker=">", ms=2.5, alpha=0.75)],
                ["goal", "apexes of 4 perturbed drops (20 hops each)", "next-apex flow"],
-               loc="lower right", bbox_to_anchor=(0.93, -0.01), ncol=3, frameon=False, fontsize=6, handlelength=1.4,
+               loc="lower right", bbox_to_anchor=(0.93, fy(-0.01)), ncol=3, frameon=False, fontsize=6, handlelength=1.4,
                columnspacing=1.0, handletextpad=0.4)
-    fig.subplots_adjust(left=0.062, right=0.925, top=0.80, bottom=0.22, wspace=0.2)
+    fig.subplots_adjust(left=0.062, right=0.925, top=fy(0.80), bottom=fy(0.22), wspace=0.2)
     for a, b in zip(axs[1:-1], axs[2:]):                             # left-to-right reading: an arrow between the iterations
         p, n = a.get_position(), b.get_position()
         fig.text((p.x1 + n.x0) / 2, p.y0 + p.height / 2, r"$\rightarrow$", ha="center", va="center", fontsize=7, color=ps.INK)
@@ -113,9 +119,15 @@ def main():
     cb.set_label("deviation from sim (tol)", fontsize=6, labelpad=2)
     cb.ax.tick_params(labelsize=5.5, length=1.5, width=0.4)
     cb.outline.set_linewidth(0.4)
+    # (2026-12-03, user: the pogo stick jumping below the flow) the hop cycle, apex n -> n+1 = one flow arrow
+    lo, hi = -1.5, 2 * 4.4 + 2.6
+    w = (hi - lo) * (SH - 0.08) / (pj.YTOP + 0.4)                    # strip width (in) at equal aspect
+    sx = fig.add_axes([(7.16 - w) / 2 / 7.16, 0.02 / FH, w / 7.16, (SH - 0.08) / FH])
+    pj.hop_strip(sx)
+    sx.set_xlim(lo, hi); sx.set_ylim(-0.4, pj.YTOP); sx.set_aspect("equal"); sx.axis("off")
     for ext in ("pdf", "png"):
-        fig.savefig(os.path.join(OUT, f"pogo_flow.{ext}"), dpi=300)
-    print("->", OUT)
+        fig.savefig(os.path.join(OUT_1202, f"pogo_flow_1202.{ext}"), dpi=300)
+    print("->", OUT_1202)
 
 
 if __name__ == "__main__":
