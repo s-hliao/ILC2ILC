@@ -174,6 +174,10 @@ def load_policy(path):
 
 def compute():
     sys.path.insert(0, D)
+    try:
+        import distilc_paths                         # noqa: F401  (distilc's folders; an older flat copy has none)
+    except ImportError:
+        pass
     os.chdir(D)
     import bank
     import real_car as rc

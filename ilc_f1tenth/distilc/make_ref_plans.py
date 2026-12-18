@@ -18,6 +18,7 @@ import os
 import numpy as np
 from scipy.optimize import fsolve
 
+import distilc_paths                             # noqa: E402,F401  (distilc's folders)
 import car_model as cm
 from tracks import Track, TRACK_DIR
 from trajopt_drift import NZ, dense_plan, radau3

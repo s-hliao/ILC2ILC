@@ -33,7 +33,7 @@ S=${SESSION:-$S}; OUT=${OUTROOT:-runs/hw}/real_${NET}_${TIRE}_${TRACK}_1116
 if pgrep -f 'hw_stage\.py' >/dev/null; then echo "!!! a hw_stage.py already runs (one stage at a time)"; exit 1; fi
 [ -e "$OUT" ] && [ -z "$REPLAY" ] && { echo "!!! $OUT exists: this stage was started before"; exit 1; }
 echo ">>> stage: $NETA, $TIRE, practice $G, session $S, out $OUT${REPLAY:+, replaying $REPLAY}"
-exec python -u hw_stage.py --backend manual --session-dir $S --cars real --policy runs/${NET}_s0/policy_final.npz \
+exec python -u training/hw_stage.py --backend manual --session-dir $S --cars real --policy runs/${NET}_s0/policy_final.npz \
   --out $OUT --goals $G --iters ${ITERS:-4} --objective task --goal-cycle 1 \
   --trial-laps 2 --anchor-w 10 --anchor-plans $A --fit-realize 0.9 \
   --fit-max-steps 8000 --seed 9002 --launch 1.0 8.0 --save-its 1 --beta 0.5 --delta 0.05 --cap 0.8 --fit-stall 0 --slope-w 1 \

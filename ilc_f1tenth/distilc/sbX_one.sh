@@ -22,8 +22,8 @@ for k, v in a.items():
 print(" ".join(shlex.quote(x) for x in out))
 PYEOF
 )
-[ -f $D/summary.json ] || eval F1T_PROCS=$P taskset -c $CPUS $PY -u hw_stage.py $ARGS > logs/sbX/$(basename $D).log 2>&1
-TC=$($PY -c "import mb_car as m; print(\"|\".join(sorted(k for k in m.REAL_CARS if k[:5] in (\"tiera\",\"tierb\",\"tierc\"))))" 2>/dev/null)
+[ -f $D/summary.json ] || eval F1T_PROCS=$P taskset -c $CPUS $PY -u training/hw_stage.py $ARGS > logs/sbX/$(basename $D).log 2>&1
+TC=$($PY -c "import distilc_paths, mb_car as m; print(\"|\".join(sorted(k for k in m.REAL_CARS if k[:5] in (\"tiera\",\"tierb\",\"tierc\"))))" 2>/dev/null)
 [ -f $D/summary.json ] && [ ! -s $D/sb_practised.json ] && LADDER_ITS="0 1 2 3 4 5 6 7 8" LADDER_OUT=sb_practised.json LADDER_LAPS=5 \
-  LADDER_PLANS=mocap_square2fast_b0_free LADDER_CARS="$TC" F1T_PROCS=$P taskset -c $CPUS nice -n 5 $PY -u ladder_eval.py $D >> logs/sbX/$(basename $D).eval.log 2>&1
+  LADDER_PLANS=mocap_square2fast_b0_free LADDER_CARS="$TC" F1T_PROCS=$P taskset -c $CPUS nice -n 5 $PY -u scoring/ladder_eval.py $D >> logs/sbX/$(basename $D).eval.log 2>&1
 echo "$(date +%H:%M) done $1 $( [ -s $D/sb_practised.json ] && echo OK || echo FAILED)" >> logs/sbX/progress.txt

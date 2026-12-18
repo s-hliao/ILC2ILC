@@ -164,15 +164,15 @@ source <distilc>/env_tight.sh && export F1T_MU=0.6 F1T_PLANS=<distilc>/plans_nom
 ## 3. Zero-shot baselines (all three tracks; 2 runs x 5 laps each)
 ```bash
 for T in square2fast fig8R100 peanut; do
-python hw_eval_requests.py --session-dir $S --policy runs/rmaN_s0/policy_final.npz --tag rma_zs_<tire>_$T --plan ${P[$T]} --laps 5 --runs 2
-python hw_eval_requests.py --session-dir $S --policy runs/freePPON_s0/policy_final.npz --tag ppodr_zs_<tire>_$T --plan ${P[$T]} --laps 5 --runs 2
+python hardware/hw_eval_requests.py --session-dir $S --policy runs/rmaN_s0/policy_final.npz --tag rma_zs_<tire>_$T --plan ${P[$T]} --laps 5 --runs 2
+python hardware/hw_eval_requests.py --session-dir $S --policy runs/freePPON_s0/policy_final.npz --tag ppodr_zs_<tire>_$T --plan ${P[$T]} --laps 5 --runs 2
 done
 ```
 
 ## 4. Our stage on each network: 3 iterations x 2-lap trials = 6 laps on the practised track
 ```bash
 for NET in freePPON rmaN; do
-python -u hw_stage.py --backend manual --session-dir $S --cars real --policy runs/${NET}_s0/policy_final.npz \
+python -u training/hw_stage.py --backend manual --session-dir $S --cars real --policy runs/${NET}_s0/policy_final.npz \
   --out runs/hw/real_${NET}_<tire>_stage --goals $G --iters 3 --objective task --goal-cycle 1 \
   --trial-laps 2 --anchor-w 20 --anchor-plans $A --fit-realize 0.9 \
   --fit-max-steps 8000 --seed 9001 --launch 1.0 8.0 --save-its 1 --beta 0.5 --delta 0.05 --cap 0.4 --fit-stall 0 --slope-w 1 --tr 1 \
@@ -191,7 +191,7 @@ The car flies each request as it appears; the update between trials takes ~1-3 m
 ## 5. Evaluate the adapted networks (same protocol, all three tracks)
 ```bash
 for NET in freePPON rmaN; do for T in square2fast fig8R100 peanut; do
-python hw_eval_requests.py --session-dir $S --policy runs/hw/real_${NET}_<tire>_stage/real_policy.npz \
+python hardware/hw_eval_requests.py --session-dir $S --policy runs/hw/real_${NET}_<tire>_stage/real_policy.npz \
   --tag ${NET}_stage_<tire>_$T --plan ${P[$T]} --laps 5 --runs 2
 done; done
 ```
@@ -201,7 +201,7 @@ done; done
 count of `res_*.json` equals the count of `req_*.json`). Every tag must print "2 flights"; fewer = still flying or a crashed run.
 ```bash
 for T in square2fast fig8R100 peanut; do for t in rma_zs ppodr_zs freePPON_stage rmaN_stage; do
-python hw_eval_requests.py --session-dir $S --tag ${t}_<tire>_$T --score; done; done
+python hardware/hw_eval_requests.py --session-dir $S --tag ${t}_<tire>_$T --score; done; done
 ```
 nerr = max(rms e_y / 10 cm, (1 - pace) / 0.1), crash = 5. Lower is better.
 

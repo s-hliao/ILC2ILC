@@ -9,7 +9,7 @@ Every control period (40 Hz, DT = 0.025 s as the networks are trained) it builds
     omega_w                 /sensors/core state.speed (ERPM) / pole_pairs -> motor rad/s / gear (11.82)
     I                       /sensors/core state.avg_iq (the measured motor current, A)
     delta                   the last steering command
-and runs it through distilc/policy_runtime.Controller -- the controller step of real_car.run, checked identical on
+and runs it through distilc/hardware/policy_runtime.Controller -- the controller step of real_car.run, checked identical on
 replayed simulated trials (test_policy_runtime.py): plan projection, observation features, the network, the slow-start
 launch controller. The command goes out on /mpc/drive (drive_relay.py forwards it to /drive with its watchdog) as
 drive.jerk = 2.0 (current mode, the patched vesc_ackermann), drive.acceleration = motor current A, drive.steering_angle.
@@ -48,6 +48,7 @@ from std_srvs.srv import Trigger
 DISTILC = os.environ.get('DISTILC_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..',
                                                           'ilc_f1tenth', 'distilc')
 sys.path.insert(0, DISTILC)
+import distilc_paths                             # noqa: E402,F401  (distilc's folders)
 import bank                                      # noqa: E402
 import car_model as cm                           # noqa: E402
 import policy_runtime as prt                     # noqa: E402

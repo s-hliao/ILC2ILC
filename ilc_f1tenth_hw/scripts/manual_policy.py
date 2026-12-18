@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'ilc_f1tenth/distilc'))
+import distilc_paths  # noqa: F401  (distilc's folders)
 import bank
 import car_model as cm
 import policy_runtime as prt

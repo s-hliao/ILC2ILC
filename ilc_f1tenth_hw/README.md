@@ -76,7 +76,7 @@ ros2 run ilc_f1tenth_hw drive_relay.py                # on the car
 
   Tune them together with `odom0_config` in `config/mocap.yaml`.
 - **Track frame.** DistILC's tracks are LLA's `mocap_*` tracks, in this mocap frame. The tight tracks
-  (`make_tracks.py tight`) are shortened about their own centre, so they sit inside the same space.
+  (`planning/make_tracks.py tight`) are shortened about their own centre, so they sit inside the same space.
 
 ## Remote running (CycloneDDS, as LLA-MPC-f1tenth `llampc/utils/cyclonedds{car,laptop}.xml`)
 
@@ -103,7 +103,7 @@ source scripts/dds_env.sh laptop         # or: laptop --car-ip <car> --laptop-ip
 ros2 topic hz /odometry/filtered         # discovery check: the car's EKF at its rate
 source ../ilc_f1tenth/distilc/env_tight.sh
 ros2 run ilc_f1tenth_hw net_runner.py --ros-args -p session_dir:=$HOME/car_session
-python ../ilc_f1tenth/distilc/hw_stage.py --backend manual --session-dir $HOME/car_session ...   # no shared mount needed
+python ../ilc_f1tenth/distilc/training/hw_stage.py --backend manual --session-dir $HOME/car_session ...   # no shared mount needed
 ```
 
 - **The watchdog stays on the car** (`opti_launch.py drive_relay:=true`, the default). If the WiFi drops, the car stops
@@ -187,8 +187,8 @@ pure pursuit (`jerk = 1.0`) below 0.1 m/s and current above.
 
 ## The network runner (`scripts/net_runner.py`)
 
-**What it runs.** Each control period goes through `../ilc_f1tenth/distilc/policy_runtime.Controller`: the controller step
-of `real_car.run`, i.e. exactly what every simulated result was measured with. `test_policy_runtime.py` replays simulated
+**What it runs.** Each control period goes through `../ilc_f1tenth/distilc/hardware/policy_runtime.Controller`: the controller step
+of `real_car.run`, i.e. exactly what every simulated result was measured with. `checks/test_policy_runtime.py` replays simulated
 trials through it with identical actions, observations and plan indices, for networks, the slow-start launch and FADA. It
 covers the plan projection, the observation features, the network, and the launch controller: below `v_hand` (1.0 m/s) it
 drives a fixed current (8 A) on the plan's steering plus path feedback, as `real_car.run`'s launch does, then hands over
@@ -230,17 +230,17 @@ ros2 run ilc_f1tenth_hw net_runner.py --ros-args -p session_dir:=$HOME/car_sessi
 ```
 
 **The hardware stage on the real car.** The 10-lap ladder recipe of the low-friction fix runs as
-`hw_stage.py --backend manual`, on the machine with the GPU, sharing the session dir with the car (a shared mount):
+`training/hw_stage.py --backend manual`, on the machine with the GPU, sharing the session dir with the car (a shared mount):
 ```bash
 cd ../ilc_f1tenth/distilc && source env_tight.sh
-python hw_stage.py --backend manual --session-dir <shared>/car_session --cars real --policy runs/v3drBtL_s0/policy_final.npz \
+python training/hw_stage.py --backend manual --session-dir <shared>/car_session --cars real --policy runs/v3drBtL_s0/policy_final.npz \
   --out runs/hw/real_car_ladder --iters 5 --goals mocap_square2fast_b25 mocap_figfast_b25 --goal-cycle 1 --goal-order worst \
   --fallback-suffix _mu80,_mu60 --fallback-on band --fallback-after 1 --fallback-revert 1 --eval-runs 1 --eval-laps 5
 ```
 - Each trial (and each evaluation run) becomes a request; the operator starts it at the car.
 - The launch phase is cut from the data the ILC learns from (`--launch V_HAND CURRENT`, default 1.0 m/s / 8 A).
 - The ladder and the ILC update are unchanged.
-- Desk test without the car: `python car_session_sim.py --session-dir <dir> --car real_mu` serves the same requests on a
+- Desk test without the car: `python hardware/car_session_sim.py --session-dir <dir> --car real_mu` serves the same requests on a
   simulated car. With that serving, a 2-iteration manual stage switched both tracks to `_mu80` (as the sim backend does)
   and scored square b25 `_mu80` at 2.8 cm.
 

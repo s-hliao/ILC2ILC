@@ -13,7 +13,7 @@ G2="--goals mocap_square2fast_b25 mocap_figfast_b25"
 CARS="real_nom real_mass real_mu real_act real_lag ax:mu=0.7 ax:mu=0.9 ax:mu=0.6"
 LAD="--iters 5 $G2 --goal-cycle 1 --fallback-suffix _mu80,_mu60 --fallback-on band --fallback-after 1 --fallback-revert 1 --goal-order worst"
 arm() {  # name policy
-  [ -f $OUT/runs/$1/summary.json ] || F1T_PROCS=$PROCS $PY -u hw_stage.py --policy $2 --out $OUT/runs/$1 $LAD --cars $CARS \
+  [ -f $OUT/runs/$1/summary.json ] || F1T_PROCS=$PROCS $PY -u training/hw_stage.py --policy $2 --out $OUT/runs/$1 $LAD --cars $CARS \
      --eval-seed 301 --save-its 1 > $OUT/logs/hw_$1.log 2>&1
 }
 JOBS=""

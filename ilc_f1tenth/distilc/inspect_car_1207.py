@@ -8,6 +8,7 @@ fraction of steering commands past the limit (|mu_steer| > 1), throttle command.
 import argparse, json, os, sys
 import numpy as np
 D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D)
+import distilc_paths                             # noqa: E402,F401  (distilc's folders)
 for k, v in dict(F1T_MU='0.6', F1T_PLANS=D + '/plans_nom06', F1T_DEV_TIME='1', F1T_SPIN_RHO='3', NUMBA_NUM_THREADS='1',
                  OMP_NUM_THREADS='1', JAX_PLATFORMS='cpu').items():
     os.environ[k] = v

@@ -25,6 +25,7 @@ from rclpy.node import Node
 DISTILC = os.environ.get('DISTILC_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..',
                                                           'ilc_f1tenth', 'distilc')
 sys.path.insert(0, DISTILC)
+import distilc_paths                             # noqa: E402,F401  (distilc's folders)
 import bank                                      # noqa: E402
 import car_model as cm                           # noqa: E402
 import mb_car as mc                              # noqa: E402

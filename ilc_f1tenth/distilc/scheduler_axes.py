@@ -34,12 +34,12 @@ def job(name, cmd, done, needs=(), kind='gpu'):
 
 
 def sim(name, args, needs=()):
-    job(name, f'{PY} -u sim_train.py --out runs/{name} {args} --gpu {{gpu}} > logs/{name}.log 2>&1',
+    job(name, f'{PY} -u training/sim_train.py --out runs/{name} {args} --gpu {{gpu}} > logs/{name}.log 2>&1',
         f'runs/{name}/policy_final.npz', needs, 'gpu')
 
 
 def arm(name, policy, args='', needs=()):
-    job(f'hw:{name}', f'F1T_PROCS={CPU_PROCS} {PY} -u hw_stage.py --policy {policy} --out runs/hw/{name} {args} '
+    job(f'hw:{name}', f'F1T_PROCS={CPU_PROCS} {PY} -u training/hw_stage.py --policy {policy} --out runs/hw/{name} {args} '
         f'--gpu {{gpu}} > logs/hw_{name}.log 2>&1', f'runs/hw/{name}/summary.json',
         list(needs) + ([policy] if policy != 'lqr' else []), 'cpu')
 
@@ -68,15 +68,15 @@ NETS = ('ours_drB=arm:runs/hw/v3drB_s0_hw24 ours_drB_zs=zs:runs/v3drB_s0/policy_
         'ppo_dr_hw=arm:runs/hw/ppo_dr_hw24 ppo_dr_zs=zs:runs/ppo_dr_s0/policy_final.npz '
         'rma_zs=zs:runs/rma_s0/policy_final.npz lqr=lqr')
 NEED = ['runs/hw/v3drB_s0_hw24/summary.json', 'runs/hw/v3nom_s0_hw24/summary.json', 'runs/hw/ppo_dr_hw24/summary.json']
-ev = lambda tag, cars, extra='': job(f'ax:{tag}', f'F1T_PROCS={CPU_PROCS} {PY} -u eval_axes.py --tag {tag} --cars {cars} '
+ev = lambda tag, cars, extra='': job(f'ax:{tag}', f'F1T_PROCS={CPU_PROCS} {PY} -u figures/eval_axes.py --tag {tag} --cars {cars} '
                                      f'--net {NETS} {extra} > logs/axes_{tag}.log 2>&1', f'runs/axes/{tag}.json', NEED, 'cpu')
-job('to_heldout', f'{PY} make_tracks.py heldout > logs/to_heldout.log 2>&1 && {PY} -u trajopt_drift.py mocap_squareH '
+job('to_heldout', f'{PY} planning/make_tracks.py heldout > logs/to_heldout.log 2>&1 && {PY} -u planning/trajopt_drift.py mocap_squareH '
     f'--steps 0 10 14 18 21 --beta 25 --out {PD} >> logs/to_heldout.log 2>&1', f'{PD}/mocap_squareH_b21.npz', [], 'host')
 ev('sweep', ' '.join(f"'ax:{x}'" for x in SWEEP), EV4)
 ev('sense', ' '.join(f"'{c}+{s}'" for c in REAL for s in SENSE), EV4)
 ev('start_direct', ' '.join(REAL), f'{EV4} --laps 3 --launch 0.6 0.6 0')
 ev('start_launch', ' '.join(REAL), f'{EV4} --laps 3 --launch 0.6 1.0 15')
-job('ax:heldout', f'F1T_PROCS={CPU_PROCS} {PY} -u eval_axes.py --tag heldout --cars {" ".join(REAL)} --net {NETS} '
+job('ax:heldout', f'F1T_PROCS={CPU_PROCS} {PY} -u figures/eval_axes.py --tag heldout --cars {" ".join(REAL)} --net {NETS} '
     f'--plans mocap_squareH_b25 mocap_squareH_b21 mocap_squareH_b14 mocap_squareH_b0 > logs/axes_heldout.log 2>&1',
     'runs/axes/heldout.json', NEED + [f'{PD}/mocap_squareH_b21.npz'], 'cpu')
 # our learner + DR (B)'s hardware stage ON each sweep / sensing car (one car each), then reeval'd like every arm
@@ -85,13 +85,13 @@ tag_of = lambda car: car.replace('ax:', 'ax_').replace('real_nom+', 'sense_').re
 for car in ADAPT:
     arm(f'{tag_of(car)}_drB_hw24', P('v3drB_s0'), f"--iters 2 --cars '{car}'")
 ARMS = [j['name'][3:] for j in JOBS if j['name'].startswith('hw:')]
-job('reeval_axes', f'F1T_PROCS={CPU_PROCS} {PY} -u reeval.py {" ".join(ARMS)} > logs/reeval_axes.log 2>&1 && '
+job('reeval_axes', f'F1T_PROCS={CPU_PROCS} {PY} -u scoring/reeval.py {" ".join(ARMS)} > logs/reeval_axes.log 2>&1 && '
     f'touch logs/reeval_axes.done', 'logs/reeval_axes.done', [f'runs/hw/{x}/summary.json' for x in ARMS], 'cpu')
 # trained x tested: each network adapted under one perturbation, on the nominal car and every other one
 TP = ['ax:mass=1.4', 'ax:mu=0.7', 'ax:ky=0.7', 'ax:kt=0.7', 'ax:d_delay=2', 'ax:i_delay=2', 'real_nom+mocapbad',
       'real_nom+latency2']
 TPN = ' '.join(f"{tag_of(c)}=file:runs/hw/{tag_of(c)}_drB_hw24/{c}_policy.npz" for c in TP)
-job('ax:tp_matrix', f"F1T_PROCS={CPU_PROCS} {PY} -u eval_axes.py --tag tp_matrix --cars real_nom "
+job('ax:tp_matrix', f"F1T_PROCS={CPU_PROCS} {PY} -u figures/eval_axes.py --tag tp_matrix --cars real_nom "
     + ' '.join(f"'{c}'" for c in TP) + f" --net 'nominal_adapted=arm:runs/hw/v3drB_s0_hw24' "
     + ' '.join(f"'{n}'" for n in TPN.split()) + f" {EV4} > logs/axes_tp_matrix.log 2>&1", 'runs/axes/tp_matrix.json',
     [f'runs/hw/{tag_of(c)}_drB_hw24/summary.json' for c in TP], 'cpu')

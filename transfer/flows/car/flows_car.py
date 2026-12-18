@@ -46,6 +46,7 @@ for k, v in dict(F1T_MU='0.2', F1T_PLANS=f'{REPO}/plans_mu02_tight', F1T_TRACKS=
         raise SystemExit(f'{k}={os.environ[k]} differs from the tight-track setup ({v})')
     os.environ[k] = v
 sys.path.insert(0, REPO)
+import distilc_paths                             # noqa: E402,F401  (distilc's folders)
 
 import numpy as np                      # noqa: E402
 

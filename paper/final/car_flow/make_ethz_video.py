@@ -29,6 +29,10 @@ import flow_car as fc  # noqa: E402
 import numpy as np  # noqa: E402
 
 sys.path.insert(0, D)
+try:
+    import distilc_paths                         # noqa: F401  (distilc's folders; an older flat copy has none)
+except ImportError:
+    pass
 os.chdir(D)
 import bank  # noqa: E402
 import real_car as rc  # noqa: E402

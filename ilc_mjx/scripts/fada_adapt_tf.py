@@ -47,6 +47,7 @@ import jax  # noqa: E402
 import jax.numpy as jnp  # noqa: E402
 import numpy as np  # noqa: E402
 
+import distilc_paths  # noqa: E402,F401  (distilc's folders)
 import fada_tf as F  # noqa: E402
 from fada_quad_tf_core import Adam, apply_updates  # noqa: E402
 

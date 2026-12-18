@@ -30,6 +30,7 @@ for f, key, lab in a.panel:
 sys_path = os.path.dirname(os.path.abspath(__file__))
 import sys
 sys.path.insert(0, sys_path)
+import distilc_paths                             # noqa: E402,F401  (distilc's folders)
 os.environ['F1T_PLANS'] = sys_path + '/plans_nom06'; os.environ['F1T_MU'] = '0.6'
 import bank
 _z = np.asarray(bank.load_bank([a.plan])[0]['z']); VPLAN = np.hypot(_z[:, 2], _z[:, 3])

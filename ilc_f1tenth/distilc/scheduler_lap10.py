@@ -34,12 +34,12 @@ def job(name, cmd, done, needs=(), kind='gpu'):
 
 
 def sim(name, args, needs=()):
-    job(name, f'{PY} -u sim_train.py --out runs/{name} {args} --gpu {{gpu}} > logs/{name}.log 2>&1',
+    job(name, f'{PY} -u training/sim_train.py --out runs/{name} {args} --gpu {{gpu}} > logs/{name}.log 2>&1',
         f'runs/{name}/policy_final.npz', needs, 'gpu')
 
 
 def arm(name, policy, args='', needs=()):
-    job(f'hw:{name}', f'F1T_PROCS={CPU_PROCS} {PY} -u hw_stage.py --policy {policy} --out runs/hw/{name} {args} '
+    job(f'hw:{name}', f'F1T_PROCS={CPU_PROCS} {PY} -u training/hw_stage.py --policy {policy} --out runs/hw/{name} {args} '
         f'--gpu {{gpu}} > logs/hw_{name}.log 2>&1', f'runs/hw/{name}/summary.json',
         list(needs) + ([policy] if policy != 'lqr' else []), 'cpu')
 
@@ -74,7 +74,7 @@ NETS = ('ours_drBt=arm:runs/hw/v3drBt_s0_lap10 ours_drBt_zs=zs:runs/v3drBt_s0/po
         'ppo_dr_hw=arm:runs/hw/ppo_dr_lap10 ppo_dr_zs=zs:runs/ppo_dr_s0/policy_final.npz '
         'rma_zs=zs:runs/rma_s0/policy_final.npz lqr=lqr')
 NEED = WAIT + [f'runs/hw/{a}/summary.json' for a in ('v3drBt_s0_lap10', 'v3drB_s0_lap10', 'v3nom_s0_lap10', 'ppo_dr_lap10')]
-ev = lambda tag, cars, extra='': job(f'ax:{tag}', f'F1T_PROCS={CPU_PROCS} {PY} -u eval_axes.py --tag {tag} --cars {cars} '
+ev = lambda tag, cars, extra='': job(f'ax:{tag}', f'F1T_PROCS={CPU_PROCS} {PY} -u figures/eval_axes.py --tag {tag} --cars {cars} '
                                      f'--net {NETS} {extra} > logs/axes_{tag}.log 2>&1', f'runs/axes/{tag}.json', NEED, 'cpu')
 ev('sweep_l10', ' '.join(f"'ax:{x}'" for x in SWEEP), EV4)
 ev('sense_l10', ' '.join(f"'{c}+{s}'" for c in REAL for s in SENSE), EV4)
@@ -87,12 +87,12 @@ tag_of = lambda car: car.replace('ax:', 'ax_').replace('real_nom+', 'sense_').re
 for car in ADAPT:
     arm(f'{tag_of(car)}_drBt_lap10', P('v3drBt_s0'), f"--iters 5 {G2} --cars '{car}'", WAIT)
     ARMS.append(f'{tag_of(car)}_drBt_lap10')
-job('reeval_lap10', f'F1T_PROCS={CPU_PROCS} {PY} -u reeval.py {" ".join(ARMS)} > logs/reeval_lap10.log 2>&1 && '
+job('reeval_lap10', f'F1T_PROCS={CPU_PROCS} {PY} -u scoring/reeval.py {" ".join(ARMS)} > logs/reeval_lap10.log 2>&1 && '
     f'touch logs/reeval_lap10.done', 'logs/reeval_lap10.done', [f'runs/hw/{x}/summary.json' for x in ARMS], 'cpu')
 TP = ['ax:mass=1.4', 'ax:mu=0.7', 'ax:ky=0.7', 'ax:kt=0.7', 'ax:d_delay=2', 'ax:i_delay=2', 'real_nom+mocapbad',
       'real_nom+latency2']
 TPN = ' '.join(f"{tag_of(c)}=file:runs/hw/{tag_of(c)}_drBt_lap10/{c}_policy.npz" for c in TP)
-job('ax:tp_matrix_l10', f"F1T_PROCS={CPU_PROCS} {PY} -u eval_axes.py --tag tp_matrix_l10 --cars real_nom "
+job('ax:tp_matrix_l10', f"F1T_PROCS={CPU_PROCS} {PY} -u figures/eval_axes.py --tag tp_matrix_l10 --cars real_nom "
     + ' '.join(f"'{c}'" for c in TP) + f" --net 'nominal_adapted=arm:runs/hw/v3drBt_s0_lap10' "
     + ' '.join(f"'{n}'" for n in TPN.split()) + f" {EV4} > logs/axes_tp_matrix_l10.log 2>&1",
     'runs/axes/tp_matrix_l10.json', [f'runs/hw/{tag_of(c)}_drBt_lap10/summary.json' for c in TP], 'cpu')

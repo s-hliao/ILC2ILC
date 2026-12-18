@@ -30,7 +30,7 @@ if pgrep -f 'hw_stage\.py' >/dev/null; then echo "!!! a hw_stage.py already runs
 [ -e "$OUT" ] && [ -z "$REPLAY" ] && { echo "!!! $OUT exists: this stage was started before"; exit 1; }
 bash $HOME/car_runs/place_view/ensure_view.sh
 echo ">>> stage: $NETA, $TIRE, practice $G, session $S, out $OUT, horizon scale $HSCALE, pace target $PACE, iters ${ITERS:-3}${REPLAY:+, replaying $REPLAY}"
-exec python -u hw_stage.py --backend manual --session-dir $S --cars real --policy runs/${NET}_s0/policy_final.npz \
+exec python -u training/hw_stage.py --backend manual --session-dir $S --cars real --policy runs/${NET}_s0/policy_final.npz \
   --out $OUT --goals $G --iters ${ITERS:-3} --objective task --goal-cycle 1 \
   --trial-laps 2 --horizon-scale $HSCALE --pace-target $PACE --anchor-w 10 --anchor-plans $A --fit-realize 0.9 \
   --fit-max-steps 8000 --seed 9002 --launch 1.0 8.0 --save-its 1 --beta 0.5 --delta 0.05 --cap 0.8 --fit-stall 0 --slope-w 1 \

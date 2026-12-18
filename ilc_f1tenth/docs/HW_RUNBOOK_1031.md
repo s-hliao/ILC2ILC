@@ -28,15 +28,15 @@ source <distilc>/env_tight.sh && ros2 run ilc_f1tenth_hw net_runner.py --ros-arg
 
 ## 2. Baseline: RMA zero-shot (per track; 2 runs x 5 laps)
 ```bash
-python hw_eval_requests.py --session-dir $S --policy runs/rmaV_s0/policy_final.npz --tag rma_<tire>_<track> \
+python hardware/hw_eval_requests.py --session-dir $S --policy runs/rmaV_s0/policy_final.npz --tag rma_<tire>_<track> \
   --plan mocap_<track>_b0_free_v08 --laps 5 --runs 2
-python hw_eval_requests.py --session-dir $S --policy runs/freePPOV_s0/policy_final.npz --tag ppodr_zs_<tire>_<track> \
+python hardware/hw_eval_requests.py --session-dir $S --policy runs/freePPOV_s0/policy_final.npz --tag ppodr_zs_<tire>_<track> \
   --plan mocap_<track>_b0_free_v08 --laps 5 --runs 2       # PPO+DR zero-shot, scored like the others
 ```
 
 ## 3. Our stage (per track): 2 iterations x 2-lap trials = 4 laps
 ```bash
-python -u hw_stage.py --backend manual --session-dir $S --cars real --policy runs/freePPOV_s0/policy_final.npz \
+python -u training/hw_stage.py --backend manual --session-dir $S --cars real --policy runs/freePPOV_s0/policy_final.npz \
   --out runs/hw/real_<tire>_<track>_stage --goals mocap_<track>_b0_free_v08 --iters 2 --objective task --goal-cycle 1 \
   --trial-laps 2 --anchor-w 20 --anchor-plans mocap_square2fast_b0_free_v08 mocap_figfast_b0_free_v08 --fit-realize 0.9 \
   --fit-max-steps 3000 --seed 9001 --launch 1.0 8.0 --save-its 1 --beta 0.5 --delta 0.05 --cap 0.1 --slope-w 1 \
@@ -46,13 +46,13 @@ The car flies each request as it appears. The update between trials takes about 
 
 ## 4. Evaluate the adapted network (same protocol as the baselines)
 ```bash
-python hw_eval_requests.py --session-dir $S --policy runs/hw/real_<tire>_<track>_stage/real_policy.npz \
+python hardware/hw_eval_requests.py --session-dir $S --policy runs/hw/real_<tire>_<track>_stage/real_policy.npz \
   --tag stage_<tire>_<track> --plan mocap_<track>_b0_free_v08 --laps 5 --runs 2
 ```
 
 ## 5. Score
 ```bash
-for t in rma ppodr_zs stage; do python hw_eval_requests.py --session-dir $S --tag ${t}_<tire>_<track> --score; done
+for t in rma ppodr_zs stage; do python hardware/hw_eval_requests.py --session-dir $S --tag ${t}_<tire>_<track> --score; done
 ```
 nerr = max(rms e_y / 10 cm, (1 - pace) / 0.1), crash = 5. Lower is better.
 

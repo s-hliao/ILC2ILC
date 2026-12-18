@@ -12,6 +12,10 @@ os.environ.update(F1T_MU="0.6", F1T_PLANS=D + "/plans_nom06", F1T_TRACKS=D + "/.
                   F1T_SAFETY_EY="0.5", F1T_NO_CRASH="1", NUMBA_NUM_THREADS="1", OMP_NUM_THREADS="1", JAX_PLATFORMS="cpu")
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
+try:
+    import distilc_paths                         # noqa: F401  (distilc's folders; an older flat copy has none)
+except ImportError:
+    pass
 sys.argv = [sys.argv[0], sys.argv[1] if len(sys.argv) > 1 else "ethz_simref"]
 import flow_car as fc  # noqa: E402  (the variant table, grid, horizon)
 import numpy as np  # noqa: E402

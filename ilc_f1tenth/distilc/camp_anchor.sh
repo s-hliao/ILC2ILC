@@ -26,13 +26,13 @@ print(" ".join(shlex.quote(x) for x in out))
 PYEOF
 )
 LAPS=5; [[ $GOAL == ethz* ]] && LAPS=2
-[ -f $D/summary.json ] || eval F1T_PROCS=$P taskset -c $CPUS $PY -u hw_stage.py $ARGS > logs/camp/$(basename $D).log 2>&1
-TC=$($PY -c "import mb_car as m; print(\"|\".join(sorted(k for k in m.REAL_CARS if k[:5] in (\"tiera\",\"tierb\",\"tierc\"))))" 2>/dev/null)
+[ -f $D/summary.json ] || eval F1T_PROCS=$P taskset -c $CPUS $PY -u training/hw_stage.py $ARGS > logs/camp/$(basename $D).log 2>&1
+TC=$($PY -c "import distilc_paths, mb_car as m; print(\"|\".join(sorted(k for k in m.REAL_CARS if k[:5] in (\"tiera\",\"tierb\",\"tierc\"))))" 2>/dev/null)
 ITS=$(seq -s ' ' 0 $IT)
 [ -f $D/summary.json ] && [ ! -s $D/sb_practised_runs.json ] && LADDER_ITS="$ITS" LADDER_OUT=sb_practised_runs.json LADDER_LAPS=$LAPS \
-  LADDER_PLANS=$GOAL LADDER_CARS="$TC" F1T_PROCS=$P taskset -c $CPUS nice -n 5 $PY -u ladder_eval.py --runs $D >> logs/camp/$(basename $D).eval.log 2>&1
+  LADDER_PLANS=$GOAL LADDER_CARS="$TC" F1T_PROCS=$P taskset -c $CPUS nice -n 5 $PY -u scoring/ladder_eval.py --runs $D >> logs/camp/$(basename $D).eval.log 2>&1
 HITS="0 2 4 6 8"; [ $IT -gt 8 ] && HITS="0 2 4 6 8 12 16"
 [ "$HO" = 1 ] && [ -f $D/summary.json ] && [ ! -s $D/sb_heldout_runs.json ] && LADDER_ITS="$HITS" LADDER_OUT=sb_heldout_runs.json LADDER_LAPS=2 \
   LADDER_PLANS="mocap_peanut_b0_free mocap_oval165_b0_free_a40 mocap_stadT_b0_free mocap_figfast_b0_free" LADDER_CARS="$TC" F1T_PROCS=$P \
-  taskset -c $CPUS nice -n 5 $PY -u ladder_eval.py --runs $D >> logs/camp/$(basename $D).heldout.log 2>&1
+  taskset -c $CPUS nice -n 5 $PY -u scoring/ladder_eval.py --runs $D >> logs/camp/$(basename $D).heldout.log 2>&1
 echo "$(date +%m-%d_%H:%M) anchor-test done $TAG $NET $SEED $( [ -s $D/sb_practised_runs.json ] && echo OK || echo FAILED) heldout=$( [ -s $D/sb_heldout_runs.json ] && echo OK || echo -)" >> logs/camp/progress.txt

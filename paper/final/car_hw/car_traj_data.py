@@ -14,6 +14,7 @@ import numpy as np
 
 CAR = "/home/henry/ilc_ws/src/ilc_f1tenth/distilc"
 sys.path.insert(0, CAR)
+import distilc_paths                             # noqa: E402,F401  (distilc's folders)
 import bank                                                    # noqa: E402
 import policy_runtime as pr                                    # noqa: E402
 import real_car as rc                                          # noqa: E402

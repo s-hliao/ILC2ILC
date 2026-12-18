@@ -17,22 +17,65 @@
 
 | option | effect |
 |---|---|
-| `hw_stage.py --box 1 1` | ILC step constrained to the steering and current limits |
+| `training/hw_stage.py --box 1 1` | ILC step constrained to the steering and current limits |
 | `F1T_MB_SLIDEFIX=1` | simulator fix for cars sliding sideways or backwards |
 | `F1T_SIM_NOEND=1` | simulated runs do not end at walls, spins or stalls |
 | `F1T_TRAIN_NO_END=1` | the same for training |
 
+Simulated "real" cars no longer stop when they leave the track; the time spent more than `F1T_SAFETY_EY` off the path is reported
+as `dev_time`. `F1T_DEV_TIME=0` brings the old stop back, which older results run without `F1T_DEV_TIME=1` need. The physical car
+still stops at its limit, and so does its stand-in, `hardware/car_session_sim.py`.
+
 ## What is in `distilc/`
+
+| folder | what |
+|---|---|
+| `sim/` | car models, constants and tracks; the training simulator (`sim_jax.py`), the simulated "real" cars (`mb_car.py`, `real_car.py`), the FADA network |
+| `planning/` | tracks, drift plans and their LQR gains |
+| `training/` | training in simulation, the ILC stage on a "real" car |
+| `baselines/` | the methods we compare against |
+| `scoring/` | success rates, and recorded runs |
+| `hardware/` | everything that only serves the physical car |
+| `checks/` | tests |
+| `figures/` | figures, tables and videos |
+
+Run every script from `distilc/`, with its folder: `python training/hw_stage.py ...`. Plans, `runs/`, `logs/` and `trajectories/` are
+directly in `distilc/`, and so is `env_tight.sh`, which the car's startup scripts load from that exact place.
+Dated notes give script names without the folder.
 
 | to do this | run |
 |---|---|
-| plan trajectories | `gen_free_plans.sh`, `trajopt_drift.py` |
-| train in simulation | `sim_train.py` (DistILC), `ppo_dr.py` (PPO, RMA) |
-| adapt on a "real" car | `hw_stage.py` |
-| baselines on the car | `hw_stage_gps4.py`, `fada_real_car_tf.py`, `ppo_real_car.py`, `lotf_stage.py` |
-| score networks | `ladder_eval.py`, `reeval.py`, `fig1_eval.py` |
-| make a track | `make_tracks.py` (`--help` lists the kinds) |
+| make a track | `planning/make_tracks.py` (`--help` lists the kinds) |
+| plan trajectories | `planning/gen_free_plans.sh`, `planning/trajopt_drift.py` |
+| train in simulation | `training/sim_train.py` (DistILC), `baselines/ppo_dr.py` (PPO + DR, also DistILC's usual starting network) |
+| adapt on a "real" car | `training/hw_stage.py` |
+| run a baseline | `baselines/`, see below |
+| score networks | `scoring/ladder_eval.py`, `scoring/reeval.py`, `scoring/fig1_eval.py` |
+| queue and score flights on the car | `hardware/hw_eval_requests.py` |
 | rerun the December campaign | `camp_one.sh` |
+
+Scripts import each other by plain name (`import car_model`). A new script in one of the folders needs these lines first; copy them
+from any script there:
+
+```python
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import distilc_paths
+```
+
+### `distilc/baselines/`
+
+For example `python baselines/ppo_dr.py ...`, from `distilc/`.
+
+| method | train in simulation | adapt on a "real" car |
+|---|---|---|
+| PPO + DR | `ppo_dr.py` | `ppo_real_car.py` |
+| RMA | `ppo_dr.py --mode rma` | adapts by itself; `rma_oracle_car.py` gives it the true car parameters |
+| FADA | `fada_car_tf.py` | `fada_real_car_tf.py` |
+| GPS | | `hw_stage_gps4.py` (uses `gps_core4.py`) |
+| LOTF | | `lotf_stage.py` |
+
+Checks: `fada_tf_tests.py`, `gps_tests4.py`. The FADA network itself, `fada_tf.py`, is in `sim/`: the simulated car, the
+physical car's controller and the Go1 code load it too.
 
 Merged scripts, for commands in dated notes:
 
@@ -56,5 +99,6 @@ On 2026-12-18 about 280 one-off and superseded scripts were deleted. To get one 
 2. Git moves only tracked files. Plans, logs and runs it ignores (`plans_nom06`, `plans_mu02_tight_m374`, ...) stay in the old folder. Copy them over:
    `rsync -a --ignore-existing ilc_f1tenth/ilc2real/ ilc_f1tenth/distilc/`
 3. On the car, startup scripts must set `DISTILC_DIR` (was `ILC2REAL_DIR`) to `.../ilc_f1tenth/distilc`, and `ilc_f1tenth_hw` must be rebuilt.
+   Pull `distilc/` and `ilc_f1tenth_hw/` together: the car's node finds the new folders through `distilc_paths.py`.
 
 Dated notes, hand-offs and saved results still say `ilc2real`; read it as `distilc`. A few sync scripts also keep the old folder names, because they point at folders on other machines.
