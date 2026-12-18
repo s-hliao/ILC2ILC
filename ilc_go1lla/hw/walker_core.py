@@ -31,6 +31,7 @@ Q_HI = np.array([0.863, 4.501, -0.888] * 4)
 
 CMD_MAX = np.array([1.5, 0.5, 1.0])
 K_POS, K_YAW = 1.5, 2.0
+REV_VX_MAX = 0.8                                             # (11-24) m/s, cap on the backwards command of a return leg
 V_REF, A_REF, T0 = 0.8, 1.0, 0.5
 STAND_DELAY = 0.5
 SETTLE = 0.3                                                 # s logged after the hand-over (goal_zs --settle)
@@ -57,7 +58,7 @@ class Policy:
 
 
 # ---------------------------------------------------------------- reference and command (walkenv.reference / command)
-def reference(t, goal):
+def reference(t, goal, reverse=False):
     goal = np.asarray(goal, float)
     vmax = goal[2] if goal.shape[0] == 3 else V_REF
     g = goal[:2]
@@ -73,7 +74,7 @@ def reference(t, goal):
     s = min(s, L)
     if s >= L:
         v = 0.0
-    return s * u, v * u, math.atan2(u[1], u[0])
+    return s * u, v * u, math.atan2(u[1], u[0]) + (math.pi if reverse else 0.0)   # (11-24) reverse: keep facing AWAY from the goal
 
 
 def ref_end_time(goal):
@@ -82,12 +83,14 @@ def ref_end_time(goal):
     return T0 + np.linalg.norm(goal[:2]) / vmax + vmax / (2 * A_REF)
 
 
-def command(p, yaw, goal, t):
-    pr, vr, head = reference(t, goal)
+def command(p, yaw, goal, t, reverse=False):
+    pr, vr, head = reference(t, goal, reverse)
     d = vr + K_POS * (pr - np.asarray(p)[:2])
     c, s = math.cos(yaw), math.sin(yaw)
     db = np.array([c * d[0] + s * d[1], -s * d[0] + c * d[1]])
     v = np.clip(db, -CMD_MAX[:2], CMD_MAX[:2])
+    if reverse:                                                  # (11-24) return legs: backwards no faster than REV_VX_MAX
+        v[0] = max(v[0], -REV_VX_MAX)
     eh = math.atan2(math.sin(head - yaw), math.cos(head - yaw))
     wz = float(np.clip(K_YAW * eh, -CMD_MAX[2], CMD_MAX[2]))
     return np.array([v[0], v[1], wz])
@@ -225,8 +228,13 @@ class WalkController:
     It returns (q_target, status): q_target for the motor PD (KP, KD), status 'walk' | 'stand' (after the hand-over) | 'done'
     | 'abort: <reason>' (the caller damps). The walk frame is fixed at the first step: the start pose turned to face the goal."""
 
-    def __init__(self, policy, goal, max_tilt=45.0, max_drop=0.12, max_pose_age=0.1, bounds=None, meta=None):
+    def __init__(self, policy, goal, max_tilt=45.0, max_drop=0.12, max_pose_age=0.1, bounds=None, meta=None, reverse=False,
+                 face_goal=True):
         self.pi, self.goal = policy, np.asarray(goal, float)
+        self.reverse = bool(reverse)                          # (11-24) walk BACKWARDS to the goal (it is behind the robot): a return leg
+        # (11-24) face_goal False: the walk frame keeps the robot's ACTUAL heading (yaw 0 in the walk frame) and the goal is wherever
+        # it really is (any bearing / distance, from any start); True: the sim's convention, the start pose turned to face the goal
+        self.face_goal = bool(face_goal)
         self.th = math.atan2(self.goal[1], self.goal[0])
         self.n = walk_steps(self.goal)
         self.t_sw = handover_time(self.goal)
@@ -241,7 +249,7 @@ class WalkController:
 
     def step(self, p_w, R_w, v_body, gyro, q, dq, tau, foot_force, pose_age, **extra):
         if self.frame is None:
-            self.frame = WalkFrame(p_w, yaw_of_R(R_w), self.th)
+            self.frame = WalkFrame(p_w, yaw_of_R(R_w), (self.th + (math.pi if self.reverse else 0.0)) if self.face_goal else 0.0)
             self.log = WalkLog(self.goal, self.frame, self.meta)
             self.z0 = float(p_w[2])
         if self.k >= self.n:
@@ -257,7 +265,7 @@ class WalkController:
             reason = f'trunk {100 * (self.z0 - p_w[2]):.0f} cm below its start height'
         elif self.bounds is not None and not (self.bounds[0] <= p_w[0] <= self.bounds[1] and self.bounds[2] <= p_w[1] <= self.bounds[3]):
             reason = f'left the area at ({p_w[0]:.2f}, {p_w[1]:.2f})'
-        cmd = command(p, yaw_of_R(R), self.goal, t)
+        cmd = command(p, yaw_of_R(R), self.goal, t, self.reverse)
         obs = build_obs(v_body, gyro, R, q, dq, self.last_a, cmd)
         a = self.pi(obs) if t < self.t_sw else np.zeros(12)
         self.log.add(t=t, p=p, quat=R_to_quat(R), qj=q, v=np.r_[R @ np.asarray(v_body), gyro], qd=dq, cmd=cmd, a=a,

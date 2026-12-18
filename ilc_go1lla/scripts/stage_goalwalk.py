@@ -17,13 +17,14 @@ import jax                                               # noqa: E402
 import jax.numpy as jnp                                  # noqa: E402
 import optax                                             # noqa: E402
 from zeroshot_cases import CASES, parse_case             # noqa: E402
+from ilc_go1lla import boxgn as BG                      # noqa: E402
 
 FALL_MARGIN = 10
 ap = argparse.ArgumentParser()
 ap.add_argument('--params', required=True)
 ap.add_argument('--case', required=True)
 ap.add_argument('--variant', default='vel2')
-ap.add_argument('--rows', choices=['time', 'progress', 'goal'], required=True)
+ap.add_argument('--rows', choices=['time', 'progress', 'goal', 'task'], required=True)   # task: 12-13, the training reward's goal/stability terms
 ap.add_argument('--iters', type=int, default=10)
 ap.add_argument('--practice', type=int, default=4, help='practice walks per iteration (real trials)')
 ap.add_argument('--eval-walks', type=int, default=8)
@@ -47,6 +48,13 @@ ap.add_argument('--eval-every', type=int, default=1, help='(11-26, append-only) 
 ap.add_argument('--rma-mode', default='', choices=['', 'teacher', 'student'], help='(11-26, append-only) the RMA baseline '
                 '(ilc_go1lla/rmasim.py): --params = the RMA teacher; student = pi(s, phi(history)) with --rma-adapt, teacher = true z')
 ap.add_argument('--rma-adapt', default='', help='(11-26) adaptation module pickle (scripts/rma_adapt_goalwalker.py)')
+ap.add_argument('--box', type=float, default=0.0, help='(12-06, append-only) >0: the GN step is solved INSIDE the action box |a| <= box '
+                'with box_out hold (ilc_go1lla/boxgn.py), instead of solve-then-clip; 0 = the old step')
+ap.add_argument('--room', type=float, nargs=4, default=None, help='(12-06, append-only) x_lo x_hi y_lo y_hi of the mocap play area (trunk): '
+                'practice walks are CHAINED as on hardware (each starts where the last ended, goal --dist m away in a random direction at '
+                'least --room-margin inside), and a walk whose trunk leaves the area is aborted there (counted like a fall). '
+                'Hardware: -2.39 1.92 -2.56 2.50 (walker_node_goal.py --bounds)')
+ap.add_argument('--room-margin', type=float, default=0.4)
 ap.add_argument('--seed', type=int, default=0)
 ap.add_argument('--out', required=True)
 a = ap.parse_args()
@@ -181,6 +189,43 @@ def refit(pol, buf):
 
 
 rng_p = np.random.default_rng(100 + a.seed)
+# (12-06) --room: the robot's pose in the mocap room, carried from walk to walk
+ROOM = dict(p=np.array([(a.room[0] + a.room[1]) / 2, (a.room[2] + a.room[3]) / 2]) if a.room else None, yaw=0.0, resets=0)
+rng_r = np.random.default_rng(300 + a.seed)
+
+
+def room_goal():
+    lo_x, hi_x, lo_y, hi_y = a.room
+    mg = a.room_margin
+    for _ in range(2):
+        for _ in range(500):
+            b = rng_r.uniform(-np.pi, np.pi)
+            gw = ROOM['p'] + a.dist * np.array([np.cos(ROOM['yaw'] + b), np.sin(ROOM['yaw'] + b)])
+            if lo_x + mg <= gw[0] <= hi_x - mg and lo_y + mg <= gw[1] <= hi_y - mg:
+                return np.array([a.dist * np.cos(b), a.dist * np.sin(b)], np.float32), gw
+        ROOM['p'] = np.array([(lo_x + hi_x) / 2, (lo_y + hi_y) / 2]); ROOM['resets'] += 1     # operator carries it to the middle
+    raise RuntimeError('no goal inside the room')
+
+
+def room_update(out, kf, gw, log_):
+    """walk frame -> room; abort where the trunk leaves the area (hardware: damping); carry the end pose to the next walk"""
+    c, s_ = np.cos(ROOM['yaw']), np.sin(ROOM['yaw'])
+    pw = ROOM['p'] + out['p'][:, :2] @ np.array([[c, s_], [-s_, c]])
+    lo_x, hi_x, lo_y, hi_y = a.room
+    bad = np.where((pw[:, 0] < lo_x) | (pw[:, 0] > hi_x) | (pw[:, 1] < lo_y) | (pw[:, 1] > hi_y))[0]
+    left = len(bad) > 0 and (kf is None or bad[0] < kf)
+    if left:
+        kf = int(bad[0])
+    end = (kf if kf is not None else len(pw)) - 1
+    q = out['quat'][end]
+    yaw_end = np.arctan2(2 * (q[0] * q[3] + q[1] * q[2]), 1 - 2 * (q[2] ** 2 + q[3] ** 2))
+    log_.append([round(float(ROOM['p'][0]), 3), round(float(ROOM['p'][1]), 3), round(float(ROOM['yaw']), 3), round(float(gw[0]), 3),
+                 round(float(gw[1]), 3), kf is not None and not left, bool(left)])
+    ROOM['p'] = np.clip(pw[end], [lo_x, lo_y], [hi_x, hi_y])
+    ROOM['yaw'] = float(ROOM['yaw'] + yaw_end)
+    return kf
+
+
 pol = pol0
 best = dict(J=np.inf, pol=pol0)
 last = dict(J=np.inf, pol=pol0)
@@ -190,12 +235,20 @@ emit(dict(it=-1, kind='eval_zero_shot', case=a.case, rows=a.rows, eval=score(rea
 emit(dict(it=-1, kind='eval_nominal_robot', eval=score(nom, EVAL_GOALS)))
 for it in range(a.iters):
     set_policy(real, pol)
-    goals = goals_for(rng_p, a.practice) if not (a.practice_fixed and it > 0) else goals
+    goals = (goals_for(rng_p, a.practice) if not (a.practice_fixed and it > 0) else goals) if not a.room else None
     targets, Js, falls = [], [], 0
-    for g in goals:
+    box_stats = []
+    room_walks = []
+    for gi in range(a.practice if a.room else len(goals)):
+        if a.room:
+            g, gw = room_goal()
+        else:
+            g = goals[gi]
         out, kf, e, n = fly(real, g)
+        if a.room:
+            kf = room_update(out, kf, gw, room_walks)
         Js.append(objective(e, kf, n)); falls += kf is not None
-        n_use = n if kf is None else min(n, ((kf - FALL_MARGIN - 1) // W) * W + 1)
+        n_use = n if kf is None else min(n, ((kf - (0 if a.rows == 'task' else FALL_MARGIN) - 1) // W) * W + 1)
         if n_use < 2 * W + 1:
             continue
         cut = {k: val[:n_use] for k, val in out.items()}
@@ -209,7 +262,12 @@ for it in range(a.iters):
             G = Gr.reshape(G.shape)
         N = G.T @ G
         lam = a.delta * np.trace(N) / N.shape[0]
-        du = -a.beta * np.linalg.solve(N + lam * np.eye(N.shape[0]), G.T @ rows)
+        if a.box > 0:
+            dstar, binfo = BG.box_gn(G.astype(np.float64), np.asarray(rows, np.float64), lam, cut['a'], b=a.box, N=N.astype(np.float64))
+            du = a.beta * dstar
+            box_stats.append((binfo['kkt'], binfo['at_bound']))
+        else:
+            du = -a.beta * np.linalg.solve(N + lam * np.eye(N.shape[0]), G.T @ rows)
         r = np.sqrt(np.mean(du ** 2))
         if r > cap:
             du *= cap / r
@@ -232,6 +290,8 @@ for it in range(a.iters):
     set_policy(real, pol)
     emit(dict(it=it, practice_falls=falls, practice_J=J, rolled_back=rolled, cap=cap,
               n_targets=sum(len(b['obs']) for b in buf),
+              room_walks=room_walks if a.room else None, room_resets=ROOM['resets'] if a.room else None,
+              box=dict(kkt_max=max(k for k, _ in box_stats), at_bound=float(np.mean([f for _, f in box_stats]))) if box_stats else None,
               eval=score(real, EVAL_GOALS) if ((it + 1) % a.eval_every == 0 or it == a.iters - 1) else None))
     pickle.dump(dict(norm=norm_p, pol=pol), open(os.path.join(a.out, f'policy_it{it}.pkl'), 'wb'))
 emit(dict(done=True, real_walks=a.iters * a.practice))

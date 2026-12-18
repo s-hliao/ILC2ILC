@@ -60,8 +60,9 @@ def perturb_model(m, weak_leg=None, payload=None, foam=None):
         upd['body_inertia'] = m.body_inertia.at[TORSO].add(dI)
     if foam is not None:
         tc, width, dr = (tuple(foam) + (1.0,))[:3]                # optional third entry: contact damping ratio
+        d0 = float(foam[3]) if len(foam) > 3 else 0.0            # (12-07) optional fourth: solimp d0 (realistic grades); default 0 = old
         upd['geom_solref'] = m.geom_solref.at[FLOOR].set(jnp.array([tc, dr]))
-        upd['geom_solimp'] = m.geom_solimp.at[FLOOR].set(jnp.array([0.0, 0.95, width, 0.5, 2.0]))
+        upd['geom_solimp'] = m.geom_solimp.at[FLOOR].set(jnp.array([d0, 0.95, width, 0.5, 2.0]))
     return m.tree_replace(upd) if upd else m
 
 

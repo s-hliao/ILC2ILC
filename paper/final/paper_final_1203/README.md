@@ -33,8 +33,8 @@ Every figure in the paper is rebuilt from the data in this folder. No simulation
     - DistILC-stage arms: `fig2_src_x8/` (ube `ilc2real_fix/runs/screen/SB_tier_*_x8`, synced by `sync_fig2_x8.sh`).
     - Baselines: `fig2_src_prac/` (PPO_hw, GPS, FADA).
   - Scored on the **practised plan**, 3 network seeds, tiers A/B/C.
-  - Each DistILC_hw curve stops at the iteration with the lowest error pooled over the 36 tier cars (best-iteration rule).
-  - DistILC_sim + DistILC_hw stops at its zero-shot point, so the figure does not draw it.
+  - Each DistILC_deploy curve stops at the iteration with the lowest error pooled over the 36 tier cars (best-iteration rule).
+  - DistILC_train + DistILC_deploy stops at its zero-shot point, so the figure does not draw it.
 - **Pogo budgets.**
   - `pogo_budget/gen/budget_data.py` makes `budget_data.json`. It needs `~/ilc_ws/log/pogo_servo/runs/`, so run it from `~/ilc_ws/log/pogo_servo`.
   - It is scored on the frozen test pass (seed 4301), 8 held-out goals, 3 seeds.
@@ -48,7 +48,7 @@ Every figure in the paper is rebuilt from the data in this folder. No simulation
     - PPO+DR, rubber, peanut (`1124_rubber/res_00000-00004`);
     - PPO+DR, rubber, faster peanut (`res_00006-00010`);
     - RMA, plastic, drift figure-8 (`1123_plastic/res_00026, 35, 36, 38, 39`).
-  - Columns: zero-shot, practice 1-3, after DistILC_hw.
+  - Columns: zero-shot, practice 1-3, after DistILC_deploy.
 
 ## Numbers behind the pogo flow figure (MEASURED, from `pogo_flow/flow_hop_data.npz`)
 
@@ -72,3 +72,11 @@ Every figure in the paper is rebuilt from the data in this folder. No simulation
 
 - `hero_pogo_ilc.pdf` (made by the user, not generated here).
 - Superseded figures in `paper/final/` (e.g. `pogo_flow`, `car_fig2pracrel_real`, `car_fig2_heldout_1202_real`).
+
+## Car sim figure, combined score (2026-12-04, user: "rescore, it should be combined")
+
+- **Score:** `car_fig2pracrel_comb_1204` / `car_fig2prac_abs_comb_1204` use the hardware scorer's form, RMS(e_y)/10 cm + max(0, 1 - pace)/0.1, a spin-out = 5. The `_1202` figures keep the old max form.
+- **Per-run data:** the max form was stored as 4-run means only, so every policy was re-evaluated with `ladder_eval_runs.py` (= `ladder_eval.py` + per-run records). Results are in `*_practised_runs.json` next to each `*_practised.json`.
+  - DistILC arms on matcha (`~/ilc_ws/src/ilc_f1tenth/ilc2real_fix_1204`, a copy of ube's code); baselines on Lambda (`ilc2real/rescore_comb_1204.sh`).
+  - Check: the re-run means equal the stored ones exactly (25,056 values, max |diff| 0).
+- **Rebuild:** `FIG2_SCORE=comb` makes the data scripts read `score_comb`; the best-iteration rule is re-applied on it (PPO + DR + DistILC_deploy now stops at iteration 7, not 8).

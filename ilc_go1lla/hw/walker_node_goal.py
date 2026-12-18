@@ -56,6 +56,8 @@ ap.add_argument('--walks', type=int, default=8, help='eval: walks (bearings 0, 4
 ap.add_argument('--speed', type=float, default=1.0)
 ap.add_argument('--dist', type=float, default=1.5, help='m (the tracked area is 4.3 m in x: 1.5 fits all 8 bearings from its middle)')
 ap.add_argument('--goal-margin', type=float, default=0.4, help='m: refuse a walk whose goal is closer than this to --bounds')
+ap.add_argument('--bearings', type=float, nargs='+', default=[0, 45, -45, 90, -90, 135, -135, 180],
+                help="deg in the robot's own frame at each 'w' walk, in order, repeated (11-24: --bearings 0 180 = out and back)")
 ap.add_argument('--auto-walks', type=int, default=8, help="'a': walks in one autonomous sequence")
 ap.add_argument('--auto-min', type=float, default=1.0)
 ap.add_argument('--auto-max', type=float, default=3.0)
@@ -84,7 +86,7 @@ CAN_NAMES = tuple(f'{l}_{j}_joint' for l in C.CAN_LEGS for j in ('hip', 'thigh',
 
 
 # ---------------------------------------------------------------- jobs: what to walk next
-BEARINGS = [0, 45, -45, 90, -90, 135, -135, 180]
+BEARINGS = list(a.bearings)
 
 
 def goals_eval(n, v):

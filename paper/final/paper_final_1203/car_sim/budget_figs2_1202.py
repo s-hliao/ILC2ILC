@@ -30,10 +30,10 @@ STY = {"DistILC": (RED, "^", "-"), "DistILC + DR": (RED2, "v", "-"),
        "RMA": (BLU, "^", "-"), "RMA, zero-shot": (BLU, "^", "none"), "RMA + DistILC": (BLU, "s", "-"),
        "FADA": (TEAL, "h", "-"), "FADA + adaptation": (TEAL, "h", ":"), "FADA (RMA) + adaptation": (TEAL, "H", "-.")}
 TITLES = {"A": "A: within DR\nparameter ranges", "B": "B: outside DR\nparameter ranges", "C": "C: outside the DR\nmodel class"}
-SIM_N, HW_N = r"DistILC$_\mathrm{sim}$", r"DistILC$_\mathrm{hw}$"
+SIM_N, HW_N = r"DistILC$_\mathrm{train}$", r"DistILC$_\mathrm{deploy}$"   # (2026-12-03, user: \dilcT / \dilcD)
 LAB = {"sim": {"DistILC": SIM_N, "DistILC + DR": SIM_N + " + DR"},
        "real": {"DistILC": SIM_N + " + " + HW_N, "DistILC + DR": SIM_N + " + DR + " + HW_N, "PPO + DR + DistILC": "PPO + DR + " + HW_N,
-                "RMA + DistILC": "RMA + " + HW_N, "PPO + DR + PPO on robot": r"PPO + DR + PPO$_\mathrm{hw}$",
+                "RMA + DistILC": "RMA + " + HW_N, "PPO + DR + PPO on robot": r"PPO + DR + PPO$_\mathrm{deploy}$",
                 "FADA + adaptation": "FADA (from PPO + DR) + adaptation", "FADA (RMA) + adaptation": "FADA (from RMA) + adaptation"}}
 
 

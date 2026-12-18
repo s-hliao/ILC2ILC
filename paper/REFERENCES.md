@@ -133,6 +133,28 @@ dynamics).
     residual (approximate Jacobian -> exact fixed point under positivity). One damped step, a goal-conditioned network,
     a sim stage, noisy robots. Tested as an arm (hw_abbeel: 36 % vs our 33-35 %, a tie; their derivative point alone,
     --jac-at real, 25 %).
+- [READ, pasted 2026-12-04] **Pan, Xing, Reiter, Zhai, Aljalbout & Scaramuzza**, "Learning on the Fly: Rapid Policy
+  Adaptation via Differentiable Simulation", IEEE RA-L (accepted Dec 2025); arXiv 2508.21065. https://rpg.ifi.uzh.ch/lotf/
+  - Online, no trials: an ensemble of 3 MLPs learns a residual ACCELERATION from a 2-5 s rolling buffer (every 3 s); the
+    policy is retrained every 5 s by BPTT in a hybrid sim (point-mass + residual forward, gradient through the
+    point-mass ONLY). Quadrotor hover / circle / fig-8 / star, constant or reversing acceleration disturbances, added
+    mass + fan. Baselines DATT (PPO + DR + L1) and L1-MPC; hover 0.105 m vs 0.231 / 0.552 under OOD disturbance.
+  - Their ablation (Fig. 6): backprop through the residual net adds 30 % time and gives no better policy, i.e.
+    accurate forward + simplified-model gradient is enough -- the same split as ours (measured e, f-hat only in G).
+  - CONTRAST: their forward pass is still a LEARNED model, so the fixed point is the hybrid model's optimum (they list
+    residual bias / noise as the limitation); ours measures e on the deployment system, so no residual is fitted.
+    Smooth flight, no contacts; first-order policy gradient, not a GN step on action labels; per-task policy.
+
+- [READ via HTML v2, 2026-12-04] **Ren, Zhu, Xing & Scaramuzza**, "Learning Agile Quadrotor Flight in the Real World",
+  RSS 2026; arXiv 2602.10111.
+  - LOTF's pipeline (online residual MLP on a sliding buffer, BPTT in nominal + residual model) plus rollouts anchored at
+    the latest real state, and an "adaptive temporal scaling" scalar alpha whose gradient uses a closed-loop sensitivity
+    S_{k+1} = A_k S_k + B_k du_k/dalpha with the learned model's Jacobians evaluated ON THE REAL ROLLOUT (closest
+    overlap with our G, but for one scalar, not the action sequence). Real flight only: shuttle 2.0 -> 7.3 m/s and
+    fig-8 2.2 -> 7.2 m/s in ~100 s; payload / clipped props / wind. No ILC, GN, distillation or contacts.
+  - CONTRAST: same as LOTF -- the forward model is learned (they list under-modelled boundary regions as a limitation);
+    we fit no model and regress onto one GN step on the measured error; hybrid / contact tasks; goal-conditioned net.
+
 - [READ via HTML] **Chi, Burchfiel, Cousineau, Feng & Song**, "Iterative Residual Policy for Goal-Conditioned Dynamic
   Manipulation of Deformable Objects", RSS 2022 (best paper); arXiv 2203.00663. https://irp.cs.columbia.edu/
   - Learns DELTA DYNAMICS: (observed trajectory image, delta action) -> new trajectory image (DeepLabV3+), from 54 M
@@ -220,6 +242,13 @@ dynamics).
   arXiv 2604.11090 -- < 5 min of hardware data (Go2) to adapt the simulator (contrast: we estimate no parameters).
 - [web] "Robot trains robot: Automatic real-world policy adaptation and learning for humanoids", arXiv 2508.12252.
 - [web] "Learning Deployable Locomotion Control via Differentiable Simulation", arXiv 2404.02887 (SHAC, quadruped).
+- [web, abs+HTML read 2026-12-14; Sec. IV-V only via summary] **Jung, AL-Sunni, Alvarez-Padilla, Manchester, Liu &
+  Dolan**, "LLA-MPPI: Rapidly Adaptive Whole-body Control of Legged Robots with GPU-Accelerated Parallel Simulations",
+  arXiv 2610.10465 (Oct 2026). Go2; whole-body MPPI plus online selection from a bank of K MJWarp simulators (hypotheses
+  enumerated at design time, windowed prediction residual, hysteresis). Hardware: 2.3 kg one-side payload, rear-left leg
+  disabled, box delivery, all going to a goal. Sim: 97.5% success vs 25.5% nominal MPPI. Contrast: within-episode
+  model selection among pre-listed mismatches, no trials; we learn from repeated trials with one nominal model and
+  enumerate nothing. Note: their PPO-DR baselines also handle the side payload (sim).
 
 ## 6. Ablations we tested (NOT part of DistILC)
 

@@ -28,9 +28,19 @@ rng = np.random.default_rng(0)
 REL = os.environ.get("FIG2_REL") == "1"               # (2026-11-08) y = % change vs the run's OWN zero-shot (per car, then car mean)
 
 
+SCORE = os.environ.get("FIG2_SCORE", "max")           # (2026-12-04, user: "rescore, it should be combined") comb: car_score.py's main score
+
+
 def ev(f):
+    if SCORE == "comb":                                  # *_practised_runs.json (ladder_eval_runs.py, same runs): score := score_comb, the mean
+        f = f.replace("_practised.json", "_practised_runs.json")    # over 4 runs of rms_ey / 0.1 + max(0, 1 - pace) / 0.1 (spin-out 5)
     d = json.load(open(f))
-    return d[list(d)[0]]                                 # the one held-out plan: {it: {car: {...}}}
+    e = d[list(d)[0]]                                    # the one held-out plan: {it: {car: {...}}}
+    if SCORE == "comb":
+        for k in e:
+            for c in e[k]:
+                e[k][c]["score"] = e[k][c]["score_comb"]
+    return e
 
 
 def stat(per_run):

@@ -40,7 +40,22 @@ def parse_case(c):
     if kind == 'weak':
         leg, sc = vals.split(',')
         return dict(weak_leg=(leg, float(sc)))
+    if kind == 'yawE':                                          # (12-13) heading-sensor bias, deg
+        return dict(yaw_bias_deg=float(vals), cone='elliptic')
+    if kind == 'dragE':                                         # (12-13) dragged load, N opposite the trunk's horizontal velocity
+        return dict(drag_n=float(vals), cone='elliptic')
+    if kind == 'weakE':                                         # (12-13) weakE:LEG,scale (0 = no actuation), elliptic
+        leg, sc = vals.split(',')
+        return dict(weak_leg=(leg, float(sc)), cone='elliptic')
+    if kind == 'padE':                                          # (12-13) padE:LEG,metres spacer under one foot
+        leg, pad = vals.split(',')
+        return dict(foot_pad=(leg, float(pad)), cone='elliptic')
     v = tuple(float(x) for x in vals.split(','))
+    if kind == 'fricE':                                         # (12-13) low-friction feet (hard-foam shoes): fricE:mu[,payload m,dy,dz]
+        out = dict(friction=v[0], cone='elliptic')
+        if len(v) == 4:
+            out['payload'] = v[1:]
+        return out
     if kind == 'foamE':                                         # (11-24) foam + elliptic friction cones (goalstage.GoalSimWalker only)
         return dict(foam=v, cone='elliptic')
     return {'foam': dict(foam=v), 'payload': dict(payload=v)}[kind]

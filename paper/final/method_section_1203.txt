@@ -1,0 +1,71 @@
+Consider a trajectory $$\tau$$ of length $$H$$ that we obtained with a parameterized policy $$\pi_\phi^{(0)}$$, and call the states and actions that form that trajectory $$x_k$$ and $$u_k$$, with $$k$$ as the timestep, for timesteps $$0 \leq k < H$$.
+To correct this trajectory, we could run trajectory optimization with a dynamics model $$\hat f$$, starting from the states $$x_k$$ to obtain better actions $$u^{\text{opt}}_k$$. If we did this live, it would be what MPC does.
+
+$$
+\begin{aligned}
+\big(u^{\text{opt},(0)}_0,\ u^{\text{opt},(0)}_1,\ \dots,\ u^{\text{opt},(0)}_{H-1}\big) &= \mathrm{TrajOpt}_{\hat f}\big(x_0;\ 0\big) \\
+\big(u^{\text{opt},(1)}_1,\ \dots,\ u^{\text{opt},(1)}_{H-1}\big) &= \mathrm{TrajOpt}_{\hat f}\big(x_1;\ 1\big) \\
+&\ \ \vdots \\
+\big(u^{\text{opt},(H-1)}_{H-1}\big) &= \mathrm{TrajOpt}_{\hat f}\big(x_{H-1};\ H-1\big)
+\end{aligned}
+$$
+
+Here $$\mathrm{TrajOpt}_{\hat f}(s;\ k)$$ is the action sequence that minimizes the task error over the remaining horizon under $$\hat f$$, starting from state $$s$$ at timestep $$k$$.
+
+Keeping only the first action of each problem, as MPC would, ignores that the problems interact. Correcting $$u_0, \dots, u_{k-1}$$ moves the state at timestep $$k$$, so after the earlier corrections the system is no longer at $$x_k$$, where problem $$k$$ starts. To make the problems consistent, we start each one from the state $$\hat x_k$$ predicted under the earlier corrections, with $$\hat x_0 = x_0$$, and require all of them to share one action sequence:
+
+$$
+\begin{aligned}
+\big(u^{\text{opt}}_0,\ u^{\text{opt}}_1,\ \dots,\ u^{\text{opt}}_{H-1}\big) &= \mathrm{TrajOpt}_{\hat f}\big(\hat x_0;\ 0\big) \\
+\big(u^{\text{opt}}_1,\ \dots,\ u^{\text{opt}}_{H-1}\big) &= \mathrm{TrajOpt}_{\hat f}\big(\hat x_1;\ 1\big) \\
+&\ \ \vdots \\
+\big(u^{\text{opt}}_{H-1}\big) &= \mathrm{TrajOpt}_{\hat f}\big(\hat x_{H-1};\ H-1\big)
+\end{aligned}
+$$
+
+We can solve these problems collectively (if linearized, in a block matrix form) for the optimal sequence of actions $$\big(u^{\text{opt}}_0, \dots, u^{\text{opt}}_{H-1}\big)$$.
+
+This form of trajectory-long action optimization is useful if we are running trial by trial (it is the lifted form of norm-optimal ILC). Instead of trusting the model's prediction of how the corrections play out, we apply all of the corrections $$\big(u^{\text{opt}}_0, \dots, u^{\text{opt}}_{H-1}\big)$$ in the next trial and measure their effect on the deployment system.
+
+However, ILC learns a single time-indexed action sequence via performing this optimization over and over between trials. Can we use this trajectory-long action optimization to correct the policy we ran instead? We might be interested in this so that we can have a policy that rejects noise or perturbations better than a time-indexed action sequence can.
+
+We can do Teacher-Student distillation, in the form of a DAgger. We start from the policy $$\pi_\phi^{(0)}$$, retrain it on the collected action sequence $$\big(u^{\text{opt}}_0, \dots, u^{\text{opt}}_{H-1}\big)$$, then rerun the retrained policy $$\pi_\phi^{(1)}$$ on the deployment system. The new trajectory visits the states this policy actually reaches. We optimize its actions again, label each visited state with its corrected action, and add the pairs to the dataset. The trajectory optimizer is the teacher and the policy is the student. As in DAgger, the teacher labels the states the student visits, and the student is retrained on everything collected so far. Starting from $$\mathcal D^{(0)} = \emptyset$$, iteration $$i$$ takes the trajectory of $$\pi_\phi^{(i)}$$, with its states $$x_k$$ and corrected actions $$u^{\text{opt}}_k$$, and computes
+
+$$
+\mathcal D^{(i+1)} = \mathcal D^{(i)} \cup \big\{(x_k,\ u^{\text{opt}}_k)\big\}_{k=0}^{H-1}, \qquad
+\phi^{(i+1)} = \arg\min_\phi \sum_{(x,\,u) \in \mathcal D^{(i+1)}} \big\| \pi_\phi(x) - u \big\|^2 .
+$$
+
+The policy index $$(i)$$ plays the role of the trial index in ILC.
+
+It remains to say how the corrected actions are computed in each trial. We do not solve the collective problem to convergence. Instead we take a single Gauss–Newton step on it, starting from the actions the policy took. Let $$e(x)$$ be the task error at state $$x$$, and stack the errors measured along the trajectory into $$\mathbf e = \big(e(x_0), \dots, e(x_{H-1})\big)$$. We linearize $$\hat f$$ along the measured trajectory:
+- $$A_k = \partial \hat f / \partial x$$ and $$B_k = \partial \hat f / \partial u$$, at $$(x_k, u_k)$$;
+- $$C_k = \partial e / \partial x$$, at $$x_k$$;
+- $$K_k = \partial \pi_\phi^{(i)} / \partial x$$, at $$x_k$$. This is the policy's own feedback, since the policy reacts to the states the corrections move.
+
+A correction $$\Delta u_j$$ to the action at timestep $$j$$ then changes the error at a later timestep $$k > j$$ by approximately $$G_{kj}\,\Delta u_j$$, where
+
+$$
+G_{kj} = C_k\,\big(A_{k-1} + B_{k-1}K_{k-1}\big)\cdots\big(A_{j+1} + B_{j+1}K_{j+1}\big)\,B_j ,
+$$
+
+and $$G_{kj} = 0$$ for $$j \geq k$$. Stacking these blocks into $$G$$ gives the block-matrix form of the $$H$$ coupled problems: $$G$$ is lower block-triangular, and its block from timestep $$k$$ on is the linearization of problem $$k$$. The collective problem becomes a single regularized least-squares problem,
+
+$$
+\min_{\Delta \mathbf u}\ \tfrac12 \big\| \mathbf e + G\,\Delta \mathbf u \big\|^2 + \tfrac{\lambda}{2} \big\| \Delta \mathbf u \big\|^2 ,
+$$
+
+whose solution, scaled by a step size $$\beta \in (0, 1]$$, is the damped Gauss–Newton step
+
+$$
+\Delta \mathbf u = -\beta \big( G^\top G + \lambda I \big)^{-1} G^\top \mathbf e, \qquad
+u^{\text{opt}}_k = u_k + \Delta u_k .
+$$
+
+The damping $$\lambda > 0$$ keeps the step small where $$G$$ is poorly conditioned.
+
+There are two reasons to take one step rather than solve to convergence.
+- The model is only trusted locally. The error $$\mathbf e$$ is measured on the real system, and $$\hat f$$ enters only through the derivatives in $$G$$. A full solve would trust $$\hat f$$ far from the measured trajectory, where it is wrong. One step stays near the point where the linearization was taken.
+- The trials continue the iteration. The next trial re-measures $$\mathbf e$$ after the step has been applied on the real system, through the retrained policy. The trials themselves therefore continue the Gauss–Newton iteration, on the real system's error with the model's derivatives.
+
+Model error then changes the direction of each step, but not the error being reduced. The iteration can only stop, $$\Delta \mathbf u = 0$$, where $$G^\top \mathbf e = 0$$: where no change of the actions reduces the measured error, according to the model's derivatives. This is what lets the policy converge on the deployment system rather than in the model.

@@ -28,10 +28,42 @@ def default_config(variant='vel'):
         cfg.goal_hold = [1.0, 6.0]
     sc = cfg.reward_config.scales
     sc.progress, sc.heading, sc.arrive = 0.0, 0.0, 0.5
+    cfg.slow_d = SLOW_D
+    cfg.vmax = VMAX
+    if variant == 'run_fast':                   # (12-14, user) the 'run' task at a higher top speed: a near-limit walking task
+        cfg.goal_hold = [0.02, 0.02]
+        cfg.slow_d = 1e-3
+        cfg.vmax = 1.5
+        sc.arrive = 0.0
+    if variant == 'run':                        # (12-13, user: "train it to just keep going") continuous goals: no slow-down near the
+        cfg.goal_hold = [0.02, 0.02]            # goal (v* = VMAX until the goal is reached), the next goal the first step within ARRIVE,
+        cfg.slow_d = 1e-3                       # no stand-at-goal reward. The final stop is the hardware standing controller's job.
+        sc.arrive = 0.0
+    sc.cp = 0.0
+    import os as _os
+    if _os.environ.get('GOALWALK_CP', '0') == '1':  # (12-15g) balance: capture point outside the feet rectangle, as a lean angle,
+        sc.cp = -5.0                            # at the orientation term's scale (cost (cp_out / 0.28)^2); fullbody5.cp_out = same
+    if _os.environ.get('GOALWALK_NOVZ', '0') == '1':  # (12-15h, user: drop it) no vertical-velocity term
+        sc.lin_vel_z = 0.0
     if variant == 'prog':                       # task reward instead of velocity shaping
         sc.tracking_lin_vel, sc.tracking_ang_vel = 0.0, 0.0
         sc.progress, sc.heading, sc.arrive = 2.0, 0.5, 1.0
     return cfg
+
+
+CP_TAU = 0.168946                               # sqrt(0.28 / 9.81): LIP time constant at the Go1 trunk height
+
+
+def _cp_out(com_xy, v_xy, feet_xy, yaw):
+    """(12-15g) distance (m) of the instantaneous capture point (CoM + v * CP_TAU) outside the rectangle of the 4 feet (yaw frame)."""
+    xi = com_xy + v_xy * CP_TAU
+    c, s = jp.cos(yaw), jp.sin(yaw)
+    Rt = jp.array([[c, s], [-s, c]])
+    f = (feet_xy - com_xy) @ Rt.T
+    x = Rt @ (xi - com_xy)
+    dx = jp.maximum(0.0, jp.maximum(x[0] - jp.max(f[:, 0]), jp.min(f[:, 0]) - x[0]))
+    dy = jp.maximum(0.0, jp.maximum(x[1] - jp.max(f[:, 1]), jp.min(f[:, 1]) - x[1]))
+    return jp.sqrt(dx ** 2 + dy ** 2 + 1e-10)
 
 
 def _yaw(q):
@@ -56,7 +88,7 @@ class GoalWalker(joystick.Joystick):
     def _desired(self, data, info):
         gb, d, b = self._rel(data, info['goal'])
         far = d > ARRIVE
-        sp = VMAX * jp.minimum(1.0, d / SLOW_D) * far
+        sp = self._config.get('vmax', VMAX) * jp.minimum(1.0, d / self._config.get('slow_d', SLOW_D)) * far
         wz = jp.clip(K_TURN * b, -WZ_MAX, WZ_MAX) * (d > 2 * ARRIVE)
         return jp.array([sp * jp.cos(b), sp * jp.sin(b), wz])
 
@@ -96,6 +128,8 @@ class GoalWalker(joystick.Joystick):
         r['progress'] = jp.clip((info['d_prev'] - d) / self.dt, -1.0, 1.0)
         r['heading'] = jp.cos(b) * (d > 2 * ARRIVE)
         r['arrive'] = (d < ARRIVE) * jp.exp(-jp.sum(v ** 2) / 0.05)
+        r['cp'] = (_cp_out(data.subtree_com[1][:2], self.get_global_linvel(data)[:2], data.site_xpos[self._feet_site_id][:, :2],
+                           _yaw(data.qpos[3:7])) / 0.28) ** 2
         return r
 
     def step(self, state, action):

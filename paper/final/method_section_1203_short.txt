@@ -1,0 +1,15 @@
+...then rerun the retrained policy $$\pi_\phi^{(1)}$$ on the deployment system, correct the actions of the new trajectory in the same way, and repeat. As in DAgger, the corrected actions label the states the current policy actually visits, and each refit uses the corrected pairs from every trial so far. Writing $$\tau^{(j)}$$ for the trial run with $$\pi_\phi^{(j)}$$, the policy iterates are
+
+$$
+\phi^{(i+1)} = \arg\min_\phi \sum_{j=0}^{i} \ \sum_{(x_k,\, u^{\text{opt}}_k) \in \tau^{(j)}} \big\| \pi_\phi(x_k) - u^{\text{opt}}_k \big\|^2 ,
+$$
+
+so the policy index $$(i)$$ plays the role of the trial index in ILC.
+
+In each trial we do not solve the collective problem to convergence, but take a single damped Gauss–Newton step on it from the actions the policy took. We stack the task errors $$e(x_k)$$ measured along the trajectory into $$\mathbf e$$, and linearize $$\hat f$$ and the policy's own feedback along the measured states. This gives the lower block-triangular matrix $$G$$ of the block-matrix form above, whose block $$G_{kj}$$ maps a change of the action at timestep $$j$$ to the resulting change of the error at timestep $$k > j$$. The step is
+
+$$
+\Delta \mathbf u = -\beta \big( G^\top G + \lambda I \big)^{-1} G^\top \mathbf e, \qquad u^{\text{opt}}_k = u_k + \Delta u_k ,
+$$
+
+with damping $$\lambda > 0$$ and step size $$\beta \in (0, 1]$$. Because $$\mathbf e$$ is measured on the deployment system and $$\hat f$$ enters only through the derivatives in $$G$$, model error changes the direction of each step but not the error being reduced. The next trial measures the result, so the trials themselves continue the Gauss–Newton iteration on the real system's error.

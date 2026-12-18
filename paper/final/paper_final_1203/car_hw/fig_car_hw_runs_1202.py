@@ -20,7 +20,7 @@ ARMS = [  # label, plan, colours, [(column title, run)]
     ("RMA, plastic tires, drift figure-8", "mocap_fig8R125_b18_f1123_k105_rot25", BLU,
      ["1123_plastic/res_00026", "1123_plastic/res_00035", "1123_plastic/res_00036", "1123_plastic/res_00038", "1123_plastic/res_00039"]),
 ]
-COLS = ["zero-shot", "practice 1", "practice 2", "practice 3", r"after DistILC$_\mathrm{hw}$"]
+COLS = ["zero-shot", "practice 1", "practice 2", "practice 3", r"after DistILC$_\mathrm{deploy}$"]
 fig, axs = plt.subplots(len(ARMS), 5, figsize=(7.16, 4.6))
 for r, (label, plan, cols, runs) in enumerate(ARMS):
     p = np.load(f'{R}/plans_filmed/{plan}.npz')

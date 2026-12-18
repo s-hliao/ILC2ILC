@@ -89,6 +89,8 @@ ap.add_argument('--save-at', type=int, nargs='*', default=[], help='save the per
                 '(<out>/it<k>/<robot>_policy.npz) WITHOUT the evaluation --eval-at runs (the flow analysis, '
                 'log/dilc/flows/pogo; append-only, default off)')
 ap.add_argument('--gpu', default=None)
+ap.add_argument('--box', type=float, default=0.0, help='(2026-12-06, append-only) >0: the GN step is solved inside the '
+                'action box |mu + step| <= box (hold; pogo_jax.gn_lane / _box_qp) instead of solve-then-clip; 0 = the old step')
 ap.add_argument('--dump-gn', default='', help='(2026-11-24, append-only, for the stage video) save each kept '
                 'iteration\'s GN inputs and action targets per robot: <dir>/<robot>_it<k>.npz (x, a, mu, step, valid, goals)')
 a = ap.parse_args()
@@ -168,9 +170,9 @@ def main():
         return jax.vmap(lane)(xs, acts, g)
 
     @partial(jax.jit, static_argnames=('cap',))
-    def gn_parts(A, B, Cm, K, E, valid, cap):
-        return jax.vmap(lambda A, B, Cm, K, E, V: pj.gn_lane(A, B, Cm, K, E, V, a.beta, a.delta, cap,
-                                                              flip=a.jac == 'flip', vectors=True))(A, B, Cm, K, E, valid)
+    def gn_parts(A, B, Cm, K, E, valid, U, cap):
+        return jax.vmap(lambda A, B, Cm, K, E, V, Uu: pj.gn_lane(A, B, Cm, K, E, V, a.beta, a.delta, cap,
+                                                                  flip=a.jac == 'flip', vectors=True, U=Uu, box=a.box))(A, B, Cm, K, E, valid, U)
 
     CI = np.array([0, 1, 2, 3, 4])                  # the continuous coordinates the fitted model covers
 
@@ -191,14 +193,14 @@ def main():
         return A, B
 
     @partial(jax.jit, static_argnames=('cap',))
-    def gn(params, xs, acts, g, E, valid, cap):
+    def gn(params, xs, acts, g, E, valid, U, cap):
         pn = {k: v[0] for k, v in pj.nominal_params(1).items()}
 
-        def lane(X, Ap, gg, Ee, V):
+        def lane(X, Ap, gg, Ee, V, Uu):
             one = pj.lane_jacobians(pj.mlp, params, gg, pn, fb)
             A, B, Cm, K = jax.vmap(one)(X[:-1], Ap)
-            return pj.gn_lane(A, B, Cm, K, Ee, V, a.beta, a.delta, cap, flip=a.jac == 'flip', vectors=True)
-        return jax.vmap(lane)(xs, acts, g, E, valid)
+            return pj.gn_lane(A, B, Cm, K, Ee, V, a.beta, a.delta, cap, flip=a.jac == 'flip', vectors=True, U=Uu, box=a.box)
+        return jax.vmap(lane)(xs, acts, g, E, valid, U)
 
     # trust-region pool: nominal-sim states of the starting network over random goals
     rs = np.random.default_rng(a.seed)
@@ -311,10 +313,11 @@ def main():
                     ok = ~res2['failed'][sr]
                     A[gi], B[gi] = fitted_AB(A[gi], B[gi], res['x'][rr][gi], res['a'][rr][gi], res2['x'][sr], res2['a'][sr], ok)
                 step, J, Jp, e, de = gn_parts(*(jnp.asarray(q) for q in (A, B, Cm, K)), jnp.asarray(res['err'][rr]),
-                                              jnp.asarray(valid), cap=float(cap[r]))
+                                              jnp.asarray(valid), jnp.asarray(res['mu'][rr], jnp.float32), cap=float(cap[r]))
             else:
                 step, J, Jp, e, de = gn(params[r], jnp.asarray(res['x'][rr]), jnp.asarray(res['a'][rr]),
-                                        jnp.asarray(Gb[rr]), jnp.asarray(res['err'][rr]), jnp.asarray(valid), cap=float(cap[r]))
+                                        jnp.asarray(Gb[rr]), jnp.asarray(res['err'][rr]), jnp.asarray(valid),
+                                        jnp.asarray(res['mu'][rr], jnp.float32), cap=float(cap[r]))
             step, e, de = np.nan_to_num(np.asarray(step)), np.asarray(e), np.asarray(de)
             pred_rel[r] = float(1.0 - np.sum(np.asarray(Jp)) / max(np.sum(np.asarray(J)), 1e-12))
             vrow = np.repeat(valid, C.NE, axis=1)

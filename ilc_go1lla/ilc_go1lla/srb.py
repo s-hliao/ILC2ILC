@@ -239,6 +239,9 @@ def make_G(walker, out, goal, W=10, pos_scale=0.05, yaw_scale=0.1, measured_sat=
             # rows at k+1 on the measured + perturbation
             pk = meas['p'][jnp.minimum(k + 1, n - 1)] + dx2[0]
             Rk = expm(dth2) @ meas['R'][jnp.minimum(k + 1, n - 1)]
+            k1 = jnp.minimum(k + 1, n - 1)
+            if row_fn is not None and getattr(row_fn, 'needs_vel', False):   # (12-13) task rows: world v, w of the perturbed state
+                return dx2, row_fn(pk, Rk, meas['v'][k1] + dx2[2], meas['w'][k1] + dx2[3], (k + 1) * DT)
             return dx2, (row_vec(pk, Rk, (k + 1) * DT) if row_fn is None else row_fn(pk, Rk, (k + 1) * DT))
         dx0 = (jnp.zeros(3), jnp.zeros(3), jnp.zeros(3), jnp.zeros(3), jnp.zeros((4, 3)), jnp.zeros(12))
         _, r = jax.lax.scan(body, dx0, jnp.arange(n - 1))
@@ -258,7 +261,12 @@ def measured_rows(out, goal, W=10, pos_scale=0.05, yaw_scale=0.1, row_fn=None, n
     n = len(out['p'])
     if row_fn is not None:
         Rm = jnp.stack([quat_R(jnp.asarray(q, jnp.float32)) for q in out['quat'][1:]])
-        r = np.asarray(jax.vmap(row_fn)(jnp.asarray(out['p'][1:], jnp.float32), Rm, jnp.arange(1, n) * DT))
+        if getattr(row_fn, 'needs_vel', False):              # (12-13) world linear v; free-joint / gyro angular rate is body-frame
+            vw = jnp.asarray(out['v'][1:, :3], jnp.float32)
+            ww = jnp.einsum('tij,tj->ti', Rm, jnp.asarray(out['v'][1:, 3:6], jnp.float32))
+            r = np.asarray(jax.vmap(row_fn)(jnp.asarray(out['p'][1:], jnp.float32), Rm, vw, ww, jnp.arange(1, n) * DT))
+        else:
+            r = np.asarray(jax.vmap(row_fn)(jnp.asarray(out['p'][1:], jnp.float32), Rm, jnp.arange(1, n) * DT))
         nw = len(r) // W
         return r[:nw * W].reshape(nw, W, nr).mean(1).ravel()
     R = np.stack([np.asarray(quat_R(jnp.asarray(q))) for q in out['quat'][1:]])

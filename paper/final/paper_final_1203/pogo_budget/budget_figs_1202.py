@@ -49,10 +49,10 @@ STY = {"DistILC": (RED, "^", "-"),
        "FADA (RMA) + adaptation": (TEAL, "H", "-.")}
 SIM_END = {"DistILC": 33.0, "DistILC + DR": 33.0}     # (2026-10-30, user: "end ours at around 30 sim hours")
 # legend names: subscript sim = the simulation stage, hw = the hardware (real-robot) stage (the paper's \oursS / \oursH)
-SIM_N, HW_N = r"DistILC$_\mathrm{sim}$", r"DistILC$_\mathrm{hw}$"
+SIM_N, HW_N = r"DistILC$_\mathrm{train}$", r"DistILC$_\mathrm{deploy}$"   # (2026-12-03, user: \dilcT / \dilcD)
 LAB = {"sim": {"DistILC": SIM_N, "DistILC + DR": SIM_N + " + DR"},
        "real": {"DistILC": SIM_N + " + " + HW_N, "DistILC + DR": SIM_N + " + DR + " + HW_N,
-                "PPO + DR + DistILC": "PPO + DR + " + HW_N, "PPO + DR + PPO on robot": r"PPO + DR + PPO$_\mathrm{hw}$",
+                "PPO + DR + DistILC": "PPO + DR + " + HW_N, "PPO + DR + PPO on robot": r"PPO + DR + PPO$_\mathrm{deploy}$",
                 "RMA + DistILC": "RMA + " + HW_N, "FADA (DR) + adaptation": "FADA (from PPO + DR) + adaptation",
                 "FADA (RMA) + adaptation": "FADA (from RMA) + adaptation"}}
 

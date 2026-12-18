@@ -122,10 +122,44 @@ def lane_jacobians(policy_fn, params, g, p, feedback='policy'):
     return one
 
 
-def gn_lane(A, B, C, K, E, valid, beta, delta, cap, err_scale=ERR_SCALE, flip=False, vectors=False):
+def _box_qp(Hl, g, lo, hi, x0, iters=600, polish=4):
+    """(2026-12-06) min 1/2 x'Hl x + g'x s.t. lo <= x <= hi: FISTA + projected-Newton polish; copied from the car's
+    ilc2real_fix_1204/ilc_core._box_qp (verified there against scipy BVLS). Returns x and the KKT residual (inf-norm)."""
+    v = jnp.ones(Hl.shape[0]) / jnp.sqrt(Hl.shape[0])
+
+    def pw(v, _):
+        w_ = Hl @ v
+        return w_ / (jnp.linalg.norm(w_) + 1e-30), None
+    v, _ = jax.lax.scan(pw, v, None, length=40)
+    L = 1.05 * (v @ (Hl @ v)) + 1e-12
+
+    def body(c, _):
+        x, y, t = c
+        xn = jnp.clip(y - (Hl @ y + g) / L, lo, hi)
+        tn = 0.5 * (1.0 + jnp.sqrt(1.0 + 4.0 * t * t))
+        return (xn, xn + ((t - 1.0) / tn) * (xn - x), tn), None
+    x0 = jnp.clip(x0, lo, hi)
+    (x, _, _), _ = jax.lax.scan(body, (x0, x0, jnp.asarray(1.0, x0.dtype)), None, length=iters)
+    res = lambda z: jnp.max(jnp.abs(z - jnp.clip(z - (Hl @ z + g), lo, hi)))
+    obj = lambda z: 0.5 * z @ (Hl @ z) + g @ z
+    x_f = x
+    for _ in range(polish):
+        gr = Hl @ x + g
+        act = ((x <= lo + 1e-9) & (gr > 0)) | ((x >= hi - 1e-9) & (gr < 0))
+        f = (~act).astype(Hl.dtype)
+        xa = jnp.where(act, x, 0.0)
+        M = Hl * jnp.outer(f, f) + jnp.diag(1.0 - f)
+        xn = jnp.clip(jnp.linalg.solve(M, jnp.where(act, xa, -(g + Hl @ xa))), lo, hi)
+        x = jnp.where(obj(xn) <= obj(x) + 1e-6 * jnp.abs(obj(x)), xn, x)
+    x = jnp.where(res(x) <= res(x_f), x, x_f)
+    return x, res(x)
+
+
+def gn_lane(A, B, C, K, E, valid, beta, delta, cap, err_scale=ERR_SCALE, flip=False, vectors=False, U=None, box=0.0):
     """The closed-loop Gauss-Newton ILC step of one lane / trial: G[t, j] = C_t Phi_cl(t, j+1) B_j (Phi_cl from
     A + B K), rows scaled by err_scale and masked by valid; step = -beta (G'G + delta tr(G'G)/n I)^-1 G'e, rms capped.
-    Returns step (T, 2), J, J_pred (and, with vectors, the scaled error e and its predicted change G step)."""
+    Returns step (T, 2), J, J_pred (and, with vectors, the scaled error e and its predicted change G step).
+    U (T, 2) + box > 0 (2026-12-06): the step solved inside |U + step| <= box ('hold'), U = the network's targets before the step."""
     T = E.shape[0]
     Acl = A + jnp.einsum('tij,tjk->tik', B, K)
 
@@ -145,7 +179,17 @@ def gn_lane(A, B, C, K, E, valid, beta, delta, cap, err_scale=ERR_SCALE, flip=Fa
     H = G.T @ G
     n = H.shape[0]
     lam = delta * jnp.trace(H) / n + 1e-9
-    stp = -beta * jnp.linalg.solve(H + lam * jnp.eye(n), G.T @ e)
+    if box and U is not None:
+        # (2026-12-06, user: the step must respect the actuator limits) the SAME regularized least squares restricted to the action
+        # box |U + step| <= box, 'hold': a target already past the box (the network's raw output; the plant clips it) may only move
+        # inward (bounds [min(-b - U, 0), max(b - U, 0)]); 0 stays feasible, so beta and the rms cap keep the targets feasible.
+        u = (U * vf[:, None]).reshape(-1)
+        lo, hi = jnp.minimum(-box - u, 0.0), jnp.maximum(box - u, 0.0)
+        Hl = H + lam * jnp.eye(n)
+        d, _kkt = _box_qp(Hl, G.T @ e, lo, hi, -jnp.linalg.solve(Hl, G.T @ e))
+        stp = beta * d
+    else:
+        stp = -beta * jnp.linalg.solve(H + lam * jnp.eye(n), G.T @ e)
     rms = jnp.sqrt(jnp.sum(stp ** 2) / (2 * jnp.maximum(jnp.sum(vf), 1.0)))
     stp = stp * jnp.minimum(1.0, cap / (rms + 1e-12))
     de = G @ stp
