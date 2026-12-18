@@ -6,7 +6,7 @@ been installed on the car yet.
 
 ## What failed, and what fixes it
 
-56 of the 255 flights were voided (`src/ilc_f1tenth/hw_summary_1115.txt`; reasons are in each `req_*.json`).
+56 of the 255 flights were voided (`src/ilc_f1tenth/results/hw_summary_1115.txt`; reasons are in each `req_*.json`).
 
 | failure (example runs) | already fixed in the as-ran code | fixed here |
 |---|---|---|

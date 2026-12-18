@@ -213,7 +213,7 @@ def _pick(role):
 
 
 # the paper's rows (2026-10-11): our headline = the stopping-rule network (ours_stop*; car_stop_axes.sh -> *_l10s), the
-# RMA / FADA rows = only the best non-oracle and best oracle of each (pick_nets.py); the other rows: scheduler_lap10.py's suite
+# RMA / FADA rows = only the best non-oracle and best oracle of each; the other rows: scheduler_lap10.py's suite
 NETS = [('ours_stop', 'ours + DR (task objective, stopping rule), adapted on each car (no perturbation)', C['blue'], '-', '*'),
         ('ours_stop_zs', 'ours + DR (task objective, stopping rule), zero-shot', C['blue'], ':', '*'),
         ('ours_drB', 'ours + DR (B), adapted on the nominal car', C['green'], '-', 'o'),

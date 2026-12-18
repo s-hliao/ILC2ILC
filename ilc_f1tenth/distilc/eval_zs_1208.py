@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """eval_zs_1208.py (2026-12-08): zero-shot of base networks on the 36 tier cars, FIXED car model (F1T_MB_SLIDEFIX=1), NO run end
 (F1T_NO_CRASH=1, F1T_SPIN_RHO=0: no wall / spin / stall stop; user 12-08: walls only exist on the real car).
-Protocol as ladder_eval_runs.py: seed 701, 4 starts at the quarter points, perturbation N(0, 0.5) per car index, LAPS laps.
+Protocol as ladder_eval.py --runs: seed 701, 4 starts at the quarter points, perturbation N(0, 0.5) per car index, LAPS laps.
 Per run: rms_ey, pace, score_comb = rms_ey / 0.1 + max(0, 1 - pace) / 0.1 (no failure term: no run ends), plus diagnostics measured
 on the true state: off_frac (time with |e_y| > 0.5 m), t_beta90 (s with |sideslip| > 90 deg: turned around), stopped (final speed
 < 0.3 m/s), max_ey.

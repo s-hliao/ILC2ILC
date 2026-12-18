@@ -3,7 +3,7 @@
 # drop [the anchor]"; plan + decision rule: src/paper/final/CAR_CAMPAIGN_1206.md "Anchor test", written before launch).
 # = camp_one.sh (the published fig-2 SB args from runs/screen/SB_tier_<NET>_s<SEED>_ss9001_x8, --box 1 1, anchor plans [GOAL, figfast] off
 # square2fast) with --iters ITERS --anchor-w ANCHOR_W --box-out BOX_OUT. If runs/camp/<TAG>_<NET>_s<SEED>/summary.json exists, no training.
-# Scoring: practised (ladder_eval_runs.py, its 0..ITERS, seed 701, 4 starts, 5 laps / ETHZ 2) -> sb_practised_runs.json, unless present;
+# Scoring: practised (ladder_eval.py --runs, its 0..ITERS, seed 701, 4 starts, 5 laps / ETHZ 2) -> sb_practised_runs.json, unless present;
 # HELDOUT=1: also 4 held-out tracks (peanut, oval165_a40, stadT, figfast = the published anchor plan), 2 laps, its 0 2 4 6 8 (+12 16)
 # -> sb_heldout_runs.json.
 cd "$(dirname "$(readlink -f "$0")")"; source env_tight.sh >/dev/null 2>&1
@@ -30,9 +30,9 @@ LAPS=5; [[ $GOAL == ethz* ]] && LAPS=2
 TC=$($PY -c "import mb_car as m; print(\"|\".join(sorted(k for k in m.REAL_CARS if k[:5] in (\"tiera\",\"tierb\",\"tierc\"))))" 2>/dev/null)
 ITS=$(seq -s ' ' 0 $IT)
 [ -f $D/summary.json ] && [ ! -s $D/sb_practised_runs.json ] && LADDER_ITS="$ITS" LADDER_OUT=sb_practised_runs.json LADDER_LAPS=$LAPS \
-  LADDER_PLANS=$GOAL LADDER_CARS="$TC" F1T_PROCS=$P taskset -c $CPUS nice -n 5 $PY -u ladder_eval_runs.py $D >> logs/camp/$(basename $D).eval.log 2>&1
+  LADDER_PLANS=$GOAL LADDER_CARS="$TC" F1T_PROCS=$P taskset -c $CPUS nice -n 5 $PY -u ladder_eval.py --runs $D >> logs/camp/$(basename $D).eval.log 2>&1
 HITS="0 2 4 6 8"; [ $IT -gt 8 ] && HITS="0 2 4 6 8 12 16"
 [ "$HO" = 1 ] && [ -f $D/summary.json ] && [ ! -s $D/sb_heldout_runs.json ] && LADDER_ITS="$HITS" LADDER_OUT=sb_heldout_runs.json LADDER_LAPS=2 \
   LADDER_PLANS="mocap_peanut_b0_free mocap_oval165_b0_free_a40 mocap_stadT_b0_free mocap_figfast_b0_free" LADDER_CARS="$TC" F1T_PROCS=$P \
-  taskset -c $CPUS nice -n 5 $PY -u ladder_eval_runs.py $D >> logs/camp/$(basename $D).heldout.log 2>&1
+  taskset -c $CPUS nice -n 5 $PY -u ladder_eval.py --runs $D >> logs/camp/$(basename $D).heldout.log 2>&1
 echo "$(date +%m-%d_%H:%M) anchor-test done $TAG $NET $SEED $( [ -s $D/sb_practised_runs.json ] && echo OK || echo FAILED) heldout=$( [ -s $D/sb_heldout_runs.json ] && echo OK || echo -)" >> logs/camp/progress.txt

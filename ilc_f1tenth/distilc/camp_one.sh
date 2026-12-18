@@ -5,7 +5,7 @@
 # 36 tier cars, 8 iterations, beta 0.5, xi 0.05, trust region <= 0.4, anchor 20, replay 0.5^age, ...) except:
 #   --box 1 1 (the constrained step, CONSTRAINED_GN_1206.md) unless NOBOX=1;  --goals GOAL;  anchor plans [GOAL, figfast] when GOAL is not
 #   square2fast (square2fast keeps the published [square2fast, figfast]);  EXTRA ARGS appended last (they override: the ablations).
-# Then the practised scorer with per-run records + combined score (ladder_eval_runs.py: its 0-8, seed 701, 4 starts, LAPS laps on GOAL;
+# Then the practised scorer with per-run records + combined score (ladder_eval.py --runs: its 0-8, seed 701, 4 starts, LAPS laps on GOAL;
 # LAPS 5, ETHZ 2 (a 20 s lap)). Out: runs/camp/<TAG>_<NET>_s<SEED>/{summary.json, its/, sb_practised_runs.json}.
 cd "$(dirname "$(readlink -f "$0")")"; source env_tight.sh >/dev/null 2>&1
 export F1T_MU=0.6 F1T_PLANS=$PWD/plans_nom06 F1T_DEV_TIME=1 F1T_SPIN_RHO=3 NUMBA_NUM_THREADS=1 OMP_NUM_THREADS=1 JAX_PLATFORMS=cpu FADA_JIT=1
@@ -31,5 +31,5 @@ LAPS=5; [[ $GOAL == ethz* ]] && LAPS=2
 [ -f $D/summary.json ] || eval F1T_PROCS=$P taskset -c $CPUS $PY -u hw_stage.py $ARGS $EXTRA > logs/camp/$(basename $D).log 2>&1
 TC=$($PY -c "import mb_car as m; print(\"|\".join(sorted(k for k in m.REAL_CARS if k[:5] in (\"tiera\",\"tierb\",\"tierc\"))))" 2>/dev/null)
 [ -f $D/summary.json ] && [ ! -s $D/sb_practised_runs.json ] && LADDER_ITS="0 1 2 3 4 5 6 7 8" LADDER_OUT=sb_practised_runs.json LADDER_LAPS=$LAPS \
-  LADDER_PLANS=$GOAL LADDER_CARS="$TC" F1T_PROCS=$P taskset -c $CPUS nice -n 5 $PY -u ladder_eval_runs.py $D >> logs/camp/$(basename $D).eval.log 2>&1
+  LADDER_PLANS=$GOAL LADDER_CARS="$TC" F1T_PROCS=$P taskset -c $CPUS nice -n 5 $PY -u ladder_eval.py --runs $D >> logs/camp/$(basename $D).eval.log 2>&1
 echo "$(date +%m-%d_%H:%M) done $TAG $NET $SEED $( [ -s $D/sb_practised_runs.json ] && echo OK || echo FAILED)" >> logs/camp/progress.txt

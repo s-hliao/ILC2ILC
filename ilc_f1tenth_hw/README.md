@@ -76,7 +76,7 @@ ros2 run ilc_f1tenth_hw drive_relay.py                # on the car
 
   Tune them together with `odom0_config` in `config/mocap.yaml`.
 - **Track frame.** DistILC's tracks are LLA's `mocap_*` tracks, in this mocap frame. The tight tracks
-  (`make_tight_tracks.py`) are shortened about their own centre, so they sit inside the same space.
+  (`make_tracks.py tight`) are shortened about their own centre, so they sit inside the same space.
 
 ## Remote running (CycloneDDS, as LLA-MPC-f1tenth `llampc/utils/cyclonedds{car,laptop}.xml`)
 

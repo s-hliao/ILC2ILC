@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """inspect_car_1207.py (2026-12-07): why the anchor-0 car stage loses on held-out figfast, and why DistILC base nets do not move.
-Re-flies ladder_eval_runs.py's held-out runs exactly (env of camp_anchor.sh, LADDER_LAPS 2, 4 starts at k/4 of the lap, perturbation
+Re-flies ladder_eval.py --runs' held-out runs exactly (env of camp_anchor.sh, LADDER_LAPS 2, 4 starts at k/4 of the lap, perturbation
 N(0, 0.5) seed 701 per car index, seed 701 + r): for each RUN in argv, its --its, every tier car, plan --plan.
 Per run: failed, crash type, lap fraction and plan curvature at the failure, speed / plan speed over the 1 s before it, peak |sideslip|,
 fraction of steering commands past the limit (|mu_steer| > 1), throttle command. Saves every trajectory to OUT/<run>_it<k>.npz.

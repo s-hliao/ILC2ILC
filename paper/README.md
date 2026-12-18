@@ -34,7 +34,7 @@ cd ilc_f1tenth/distilc && source env_tight.sh
 ~/miniconda3/envs/f1t/bin/python stop_analysis.py && ~/miniconda3/envs/f1t/bin/python car_traj_figs.py
 ```
 
-Results notes stay with the code: `ilc_f1tenth/distilc/NOTES.md` (car), `~/ilc_ws/log/dilc/plane/NOTES.md` (quadruped).
+Results notes stay with the code: `ilc_f1tenth/docs/NOTES.md` (car), `~/ilc_ws/log/dilc/plane/NOTES.md` (quadruped).
 
 ## pogo/ (toy 2-D SLIP pogo stick, 2026-10-13)
 - figures/fig1..fig8 (methods, budget, coverage, positivity, controls, cost, goal plane, data matching) -- src/ilc_pogo/figures.py

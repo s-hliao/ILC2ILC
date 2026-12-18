@@ -3,7 +3,7 @@
 lotf_stage.py (2026-12-06, user: "add a baseline" -> LOTF-style, AskUserQuestion answer): the "learning on the fly" baseline
 (Pan et al., RA-L 2025, arXiv 2508.21065) on the car, with the SAME trials as our stage (hw_stage.py): per car, per iteration one trial
 of --trial-laps laps from the start line (slow rolling launch, seed + 100 it), the same lap budget, the same its/it<k>_<car>_policy.npz
-output, so ladder_eval*.py scores it exactly as our arms. Only the update between trials differs:
+output, so ladder_eval.py scores it exactly as our arms. Only the update between trials differs:
 
   1. residual dynamics: an ensemble of --ens MLPs fitted to the MEASURED transitions of every trial so far (replay of all data): the
      residual acceleration of (vx, vy, yaw rate), (x_{k+1} - f_nom(x_k, a_k))[3:6] / dt, from the measured state and the commanded action

@@ -53,7 +53,7 @@ P = lambda n: f'runs/{n}/policy_final.npz'
 #   sweeps   single-axis "real" cars (mb_car.car_config "ax:"): one parameter at a time, at several severities
 #   sense    sensing / estimation perturbations (mb_car.SENSE) on each of the five real cars
 #   start    slow rolling starts (0.6 m/s, zero current): the network from the start, or after a launch to 1.0 m/s
-#   heldout  a held-out TRACK (make_heldout_track.py: mocap_squareH), never trained or adapted on
+#   heldout  a held-out TRACK (make_tracks.py heldout: mocap_squareH), never trained or adapted on
 #   adapted  our learner + DR (B)'s hardware stage (chained 2-lap trials, 24 laps) ON each sweep / sensing car; the
 #            networks adapted under one perturbation are then tested on the others (trained x tested, as tp_*)
 # every evaluation: eval_axes.py (6 runs x 5 chained laps, the b25 and b0 plans of both tracks; the held-out track's own)
@@ -70,7 +70,7 @@ NETS = ('ours_drB=arm:runs/hw/v3drB_s0_hw24 ours_drB_zs=zs:runs/v3drB_s0/policy_
 NEED = ['runs/hw/v3drB_s0_hw24/summary.json', 'runs/hw/v3nom_s0_hw24/summary.json', 'runs/hw/ppo_dr_hw24/summary.json']
 ev = lambda tag, cars, extra='': job(f'ax:{tag}', f'F1T_PROCS={CPU_PROCS} {PY} -u eval_axes.py --tag {tag} --cars {cars} '
                                      f'--net {NETS} {extra} > logs/axes_{tag}.log 2>&1', f'runs/axes/{tag}.json', NEED, 'cpu')
-job('to_heldout', f'{PY} make_heldout_track.py > logs/to_heldout.log 2>&1 && {PY} -u trajopt_drift.py mocap_squareH '
+job('to_heldout', f'{PY} make_tracks.py heldout > logs/to_heldout.log 2>&1 && {PY} -u trajopt_drift.py mocap_squareH '
     f'--steps 0 10 14 18 21 --beta 25 --out {PD} >> logs/to_heldout.log 2>&1', f'{PD}/mocap_squareH_b21.npz', [], 'host')
 ev('sweep', ' '.join(f"'ax:{x}'" for x in SWEEP), EV4)
 ev('sense', ' '.join(f"'{c}+{s}'" for c in REAL for s in SENSE), EV4)

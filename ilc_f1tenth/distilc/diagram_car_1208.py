@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""diagram_car_1208.py (2026-12-08: = diagram_car_1207.py drawing the TRUE state __xt when saved; a stopped run is labelled as ended by the old spin rule)
-diagram_car_1207.py (2026-12-07): diagram video of car sim runs side by side (inspect_car_1207.py trajectories), same car, same start.
+"""diagram_car_1208.py: diagram video of car sim runs side by side (inspect_car_1207.py trajectories), same car, same start.
 Each panel: the plan (grey), the path so far coloured by |sideslip| (0-90 deg), the car as a box with its heading and velocity arrow
-(the angle between them is the sideslip), a red cross where a run spins out; underneath, speed (colour of the panel) vs the plan's
+(the angle between them is the sideslip), a red cross where a run was ended by the spin rule; the TRUE state __xt is drawn when saved; underneath, speed (colour of the panel) vs the plan's
 speed at the same place (dashed). Real time at 20 fps (stride 2 control periods of 25 ms).
-    python diagram_car_1207.py --panel NPZ KEY "LABEL" --panel NPZ KEY "LABEL" --title T --out X.mp4 [--zoom x0 x1 y0 y1]"""
+    python diagram_car_1208.py --panel NPZ KEY "LABEL" --panel NPZ KEY "LABEL" --title T --out X.mp4 [--zoom x0 x1 y0 y1]"""
 import argparse, os
 import numpy as np
 import matplotlib

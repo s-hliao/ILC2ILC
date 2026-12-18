@@ -10,7 +10,7 @@ python3 quad_fig4_data.py quad_fig4.json && python3 budget_figs2.py quad_fig4.js
 python3 quad_fig5_data.py quad_fig5.json && python3 budget_figs2.py quad_fig5.json quad_fig5
 python3 ../fig6/fig6_retarget.py
 # (2026-11-08 evening) PRACTICE-ONLY versions (user: practice-only car protocol; fig 2 = sim-to-sim only): figure 1 zero-shot on the practised
-# plans (fig1_eval_prac.py), figure 2 on the practised plans (stage_fig2_prac.sh pulls sb_/fig2_/gps_practised.json), behaviour panel.
+# plans (fig1_eval.py --practised), figure 2 on the practised plans (stage_fig2_prac.sh pulls sb_/fig2_/gps_practised.json), behaviour panel.
 cd "$(dirname "$0")/budget2" || exit 1
 python3 car_fig1_prac_data.py fig1_src/runs car_fig1_prac.json && python3 budget_figs2.py car_fig1_prac.json car_fig1prac
 bash stage_fig2_prac.sh
