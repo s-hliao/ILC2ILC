@@ -4,7 +4,7 @@ runs/hw/E5A45_<net>_s0_pl_square2fast_stage), rubber fig8R100 _x120 (runs/hw/F8R
 (PPO + DR, RMA; seed 0) after k = 0..3 stage iterations (k = 0 its own zero-shot network; 2 real laps per iteration) on
 every car of that tire's stage, one 5-lap run from the start line with eval_free.py's run-0 start perturbation and seed
 (so it is one of the validation runs). -> car_traj_sim.npz (one object array of dicts) + the plans' centrelines.
-    cd ilc2real && source env_tight.sh && export F1T_MU=0.6 F1T_PLANS=$PWD/plans_nom06 && \
+    cd distilc && source env_tight.sh && export F1T_MU=0.6 F1T_PLANS=$PWD/plans_nom06 && \
       JAX_PLATFORMS=cpu NUMBA_NUM_THREADS=1 python ../../paper/final/car_hw/car_traj_data.py
 """
 import os
@@ -12,7 +12,7 @@ import sys
 
 import numpy as np
 
-CAR = "/home/henry/ilc_ws/src/ilc_f1tenth/ilc2real"
+CAR = "/home/henry/ilc_ws/src/ilc_f1tenth/distilc"
 sys.path.insert(0, CAR)
 import bank                                                    # noqa: E402
 import policy_runtime as pr                                    # noqa: E402

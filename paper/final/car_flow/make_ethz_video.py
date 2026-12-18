@@ -11,8 +11,8 @@ import math
 import os
 import sys
 
-D = os.environ.get("FLOW_D", "/home/henry/ilc_ws/src/ilc_f1tenth/ilc2real")   # (2026-11-11) FLOW_D: the fixed simulator
-os.environ.update(F1T_MU="0.6", F1T_PLANS=D + "/plans_nom06", F1T_TRACKS=D + "/../lifted_linear_tire_20261009/tracks_tight",
+D = os.environ.get("FLOW_D", "/home/henry/ilc_ws/src/ilc_f1tenth/distilc")   # (2026-11-11) FLOW_D: the fixed simulator
+os.environ.update(F1T_MU="0.6", F1T_PLANS=D + "/plans_nom06", F1T_TRACKS=D + "/../tracks/tight",
                   F1T_SAFETY_EY="0.5", F1T_DEV_TIME="1", NUMBA_NUM_THREADS="1", OMP_NUM_THREADS="1", JAX_PLATFORMS="cpu")
 HERE = os.path.dirname(os.path.abspath(__file__))
 ap = argparse.ArgumentParser()

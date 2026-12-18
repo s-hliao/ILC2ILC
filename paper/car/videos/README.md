@@ -1,6 +1,6 @@
-# F1TENTH ILC2Real car videos
+# F1TENTH DistILC car videos
 
-Top-down views of the recorded runs (`src/ilc_f1tenth/ilc2real/trajectories/`, record_car.py) on the five multi-body "real" cars, MP4 (H.264;
+Top-down views of the recorded runs (`src/ilc_f1tenth/distilc/trajectories/`, record_car.py) on the five multi-body "real" cars, MP4 (H.264;
 pause and scrub in any player), real time. Grey: the plan; the path is coloured by |sideslip| (light 0 to dark 35 deg);
 blue: the car and its heading; red: its velocity (the angle between them is the sideslip). Regenerate:
 `python make_car_videos.py --root <results root>` after `record_car.py`.

@@ -7,7 +7,7 @@
 #   DDS_ROLE=local bash desk_test_runner.sh ...     (the same over CycloneDDS, as the remote setup runs)
 set -e
 CAR=${1:-real_nom}; POL=${2:?policy npz}; VESC=${3:-/tmp/f1t_scratch/install/setup.bash}
-H=$(cd "$(dirname "$0")" && pwd); I=$H/../../ilc_f1tenth/ilc2real
+H=$(cd "$(dirname "$0")" && pwd); I=$H/../../ilc_f1tenth/distilc
 source /opt/ros/${ROS_DISTRO:-$(ls /opt/ros | head -1)}/setup.bash; source $VESC; source $I/env_tight.sh
 export ROS_DOMAIN_ID=77
 if [ -n "$DDS_ROLE" ]; then source $H/dds_env.sh $DDS_ROLE; export ROS_DOMAIN_ID=77   # e.g. DDS_ROLE=local: CycloneDDS

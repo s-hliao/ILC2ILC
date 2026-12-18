@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'ilc_f1tenth/ilc2real'))
+sys.path.insert(0, str(ROOT / 'ilc_f1tenth/distilc'))
 import bank
 import car_model as cm
 import policy_runtime as prt
@@ -16,7 +16,7 @@ import policy_runtime as prt
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--policy', default=str(ROOT / 'ilc_f1tenth/ilc2real/runs/v3drBtL_s0/policy_final.npz'))
+    p.add_argument('--policy', default=str(ROOT / 'ilc_f1tenth/distilc/runs/v3drBtL_s0/policy_final.npz'))
     p.add_argument('--plan', default='mocap_square2fast_b25')
     p.add_argument('--laps', type=float, default=2.05)
     p.add_argument('--mocap-topic', default='/dl_f1tenth/pose')

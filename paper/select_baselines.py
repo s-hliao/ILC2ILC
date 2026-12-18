@@ -18,7 +18,7 @@ import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 QP = '/home/henry/ilc_ws/log/dilc/plane'
-CAR = os.path.join(HERE, '..', 'ilc_f1tenth', 'ilc2real', 'runs', 'hw')
+CAR = os.path.join(HERE, '..', 'ilc_f1tenth', 'distilc', 'runs', 'hw')
 R3 = ['real_r1', 'real_s1', 'real_r5']
 ok = lambda x: (not x['fell']) and abs(x['ex']) <= 0.05 and abs(x['ez']) <= 0.03
 

@@ -3,7 +3,7 @@
 # 5 trials x 2 laps, goals = the two b25 plans, ladder _mu80,_mu60, band trigger, revert, worst-first; the 8 cars) for
 # every start policy and sim seed, with the append-only --save-its 1 (per-iteration networks) and the stage's own end
 # evaluation on the VALIDATION seed (--eval-seed 301). CPU only; at most MAXJ stages at once, each F1T_PROCS workers.
-cd /home/henry/ilc_ws/src/ilc_f1tenth/ilc2real; source env_tight.sh
+cd /home/henry/ilc_ws/src/ilc_f1tenth/distilc; source env_tight.sh
 PY=~/miniconda3/envs/f1t/bin/python
 OUT=/home/henry/ilc_ws/log/dilc/flows/car
 export JAX_PLATFORMS=cpu XLA_PYTHON_CLIENT_PREALLOCATE=false NUMBA_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1

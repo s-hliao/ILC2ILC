@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-net_runner: flies an ILC2Real / DistILC car network on the real F1TENTH (ROS 2), the counterpart of LLA-MPC's onboard
+net_runner: flies a DistILC car network on the real F1TENTH (ROS 2), the counterpart of LLA-MPC's onboard
 controller (LLA-MPC-online llampc/scripts/llampc_node.py: odometry from the EKF, a fixed-rate control timer, an
 AckermannDriveStamped command) for the networks' current-controlled drive.
 
@@ -9,7 +9,7 @@ Every control period (40 Hz, DT = 0.025 s as the networks are trained) it builds
     omega_w                 /sensors/core state.speed (ERPM) / pole_pairs -> motor rad/s / gear (11.82)
     I                       /sensors/core state.avg_iq (the measured motor current, A)
     delta                   the last steering command
-and runs it through ilc2real/policy_runtime.Controller -- the controller step of real_car.run, checked identical on
+and runs it through distilc/policy_runtime.Controller -- the controller step of real_car.run, checked identical on
 replayed simulated trials (test_policy_runtime.py): plan projection, observation features, the network, the slow-start
 launch controller. The command goes out on /mpc/drive (drive_relay.py forwards it to /drive with its watchdog) as
 drive.jerk = 2.0 (current mode, the patched vesc_ackermann), drive.acceleration = motor current A, drive.steering_angle.
@@ -28,7 +28,7 @@ The runner announces each pending request; place the car at the start and press 
 /net_runner/start). The trial is written as res_<k>.npz (real_car.run's dict: x, obs, mu, a, err, idx, applied, laps,
 failed, crash, ...) and res_<k>.json (summary). Plans come from the same bank as the simulations (F1T_PLANS, env_tight.sh).
 
-    source <ilc2real>/env_tight.sh && ros2 run ilc_f1tenth_hw net_runner.py --ros-args -p session_dir:=<dir>
+    source <distilc>/env_tight.sh && ros2 run ilc_f1tenth_hw net_runner.py --ros-args -p session_dir:=<dir>
 """
 import glob
 import json
@@ -45,9 +45,9 @@ from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from std_srvs.srv import Trigger
 
-ILC2REAL = os.environ.get('ILC2REAL_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..',
-                                                          'ilc_f1tenth', 'ilc2real')
-sys.path.insert(0, ILC2REAL)
+DISTILC = os.environ.get('DISTILC_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..',
+                                                          'ilc_f1tenth', 'distilc')
+sys.path.insert(0, DISTILC)
 import bank                                      # noqa: E402
 import car_model as cm                           # noqa: E402
 import policy_runtime as prt                     # noqa: E402

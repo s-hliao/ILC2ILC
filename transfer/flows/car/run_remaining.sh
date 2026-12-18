@@ -7,11 +7,11 @@
 #      and the extra nominal-sim start v3nom_s0 (not a frozen arm; it never saw the ladder's rung plans in sim);
 #   2. flows_car.py compute on every stage, the phase portraits (s0 of each start: real_mu and ax:mu=0.6), the report.
 # Inputs that must exist (absolute paths; copy them over, keeping the layout):
-#   /home/henry/ilc_ws/src/ilc_f1tenth/ilc2real/                     the code incl. the uncommitted hw_stage.py (--save-its,
+#   /home/henry/ilc_ws/src/ilc_f1tenth/distilc/                     the code incl. the uncommitted hw_stage.py (--save-its,
 #        RMA support) and ilc_core.py edits; plans_mu02_tight/ (plans + cached _K.npy LQR gains);
 #        runs/{v3drBtL,ppoL_task,rmaL_task}_s{0,1,2}/policy_final.npz, runs/rmaL_task_s{0,1,2}/rma_adapt.npz,
 #        runs/v3nom_s0/policy_final.npz
-#   /home/henry/ilc_ws/src/ilc_f1tenth/lifted_linear_tire_20261009/  tracks_tight/ (incl. mocap_squareH.npz) and mb_sim/
+#   /home/henry/ilc_ws/src/ilc_f1tenth/tracks/tight/ (incl. mocap_squareH.npz)
 #   /home/henry/ilc_ws/log/dilc/flows/car/                           this directory (flows_car.py; runs/*_ladR_val_its
 #        from the first machine, if they are to be reused rather than re-run)
 #   python env: ~/miniconda3/envs/f1t (jax CPU, numba, optax, matplotlib)
@@ -21,7 +21,7 @@
 # one flows compute (8 cars x 6 networks x 7 plans) ~ see FLOWS.md.
 set -u
 OUT=/home/henry/ilc_ws/log/dilc/flows/car
-REPO=/home/henry/ilc_ws/src/ilc_f1tenth/ilc2real
+REPO=/home/henry/ilc_ws/src/ilc_f1tenth/distilc
 PY=${PY:-~/miniconda3/envs/f1t/bin/python}
 MAXJ=${MAXJ:-2}; PROCS=${PROCS:-1}; FPROCS=${FPROCS:-4}
 export JAX_PLATFORMS=cpu XLA_PYTHON_CLIENT_PREALLOCATE=false NUMBA_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1

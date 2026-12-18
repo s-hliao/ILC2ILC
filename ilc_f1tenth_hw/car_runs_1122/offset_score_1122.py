@@ -10,7 +10,7 @@ Uses the plan file of each run (plans_nom06). Prints one block per run.
 import json, os, sys
 import numpy as np
 
-PLANS = os.path.expanduser('~/ros2_ws/src/ilc_f1tenth/ilc2real/plans_nom06')
+PLANS = os.path.expanduser('~/ros2_ws/src/ilc_f1tenth/distilc/plans_nom06')
 
 
 def score(f):

@@ -22,7 +22,7 @@ import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, "/home/henry/ilc_ws/src/ilc_f1tenth/ilc2real")
+sys.path.insert(0, "/home/henry/ilc_ws/src/ilc_f1tenth/distilc")
 ap = argparse.ArgumentParser()
 ap.add_argument("--policy", required=True)
 ap.add_argument("--robots", nargs="+", required=True)

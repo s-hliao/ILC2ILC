@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 car_sim_node: a desk stand-in for the real car + its EKF, to test net_runner.py over ROS 2 without hardware. Steps a
-simulated multi-body car (ilc2real mb_car: mc.car_config(<car>), mc.step at DT = 0.025 s in real time) with the latest
+simulated multi-body car (distilc mb_car: mc.car_config(<car>), mc.step at DT = 0.025 s in real time) with the latest
 /mpc/drive command and publishes what the car's stack would:
     subscribes  /mpc/drive          AckermannDriveStamped: jerk 2.0 -> motor current = drive.acceleration (A) and
                                     drive.steering_angle; jerk 1.0 (duty cycle 0, net_runner's brake) -> a braking current
@@ -22,9 +22,9 @@ from ackermann_msgs.msg import AckermannDriveStamped
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 
-ILC2REAL = os.environ.get('ILC2REAL_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..',
-                                                          'ilc_f1tenth', 'ilc2real')
-sys.path.insert(0, ILC2REAL)
+DISTILC = os.environ.get('DISTILC_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..',
+                                                          'ilc_f1tenth', 'distilc')
+sys.path.insert(0, DISTILC)
 import bank                                      # noqa: E402
 import car_model as cm                           # noqa: E402
 import mb_car as mc                              # noqa: E402

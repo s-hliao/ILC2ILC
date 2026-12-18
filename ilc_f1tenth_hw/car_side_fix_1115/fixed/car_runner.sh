@@ -11,9 +11,9 @@ pgrep -f 'drive_relay\.py' >/dev/null || { echo "!!! drive_relay is not running:
 if pgrep -f '^python3 \S*net_runner\.py' >/dev/null; then echo "!!! a net_runner already runs: $(pgrep -af '^python3 \S*net_runner\.py')"; exit 1; fi
 source /opt/ros/foxy/setup.bash; source ~/lla_ws/install/setup.bash; source ~/ILC2ILC/install/setup.bash
 unset CYCLONEDDS_URI ROS_DOMAIN_ID ROS_LOCALHOST_ONLY; export RMW_IMPLEMENTATION=rmw_fastrtps_cpp PATH=/usr/bin:$PATH
-export ILC2REAL_DIR=$HOME/ILC2ILC/ilc_f1tenth/ilc2real
-source $ILC2REAL_DIR/env_tight.sh
-export F1T_MU=0.6 F1T_PLANS=$ILC2REAL_DIR/plans_nom06 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONUNBUFFERED=1   # AFTER env_tight.sh
+export DISTILC_DIR=$HOME/ILC2ILC/ilc_f1tenth/distilc
+source $DISTILC_DIR/env_tight.sh
+export F1T_MU=0.6 F1T_PLANS=$DISTILC_DIR/plans_nom06 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONUNBUFFERED=1   # AFTER env_tight.sh
 # the track as laid out in the room (2026-11-04): the same offset file slow_lap.sh / car_pos.sh read
 read DX DY _ < <(head -1 ~/car_runs/track_offset.txt 2>/dev/null); DX=${DX:-0.0}; DY=${DY:-0.0}
 echo ">>> net_runner: session $S, mu $F1T_MU, plans $F1T_PLANS, envelope $F1T_SAFETY_EY m, track offset ($DX, $DY) m"

@@ -6,7 +6,7 @@
 #   PACE=<p>   -> hw_stage --pace-target p (user 2026-11-22: "pace target change is fine"): the zero-shot's own pace from
 #                 offset_score_1122.py, REQUIRED for both arms (one rule; RMA diverged with the plan's pace in every sim screen, PPO's
 #                 figure-8 improved more with it: 27 -> 11-12 cm repeatable vs 13-17 with the plan's pace, x0.45, 3 seeds)
-#   HSCALE=<x> -> hw_stage --horizon-scale x, from: python ~/ros2_ws/src/ilc_f1tenth/ilc2real/horizon_scale.py $S/res_<zero-shot>.npz
+#   HSCALE=<x> -> hw_stage --horizon-scale x, from: python ~/ros2_ws/src/ilc_f1tenth/distilc/horizon_scale.py $S/res_<zero-shot>.npz
 #   ITERS defaults to 3 (= 6 real laps, the lap budget); every other argument is stage_track_1116.sh's (= the sim screens').
 # Sim screens behind this (Lambda / matcha ~/car_screen_1122, 3 stage seeds, 5-lap evals, friction calibrated on the real zero-shots):
 #   see RUNBOOK_1122.md.

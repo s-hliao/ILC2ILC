@@ -62,7 +62,7 @@ source ~/car_runs/car_env.sh rubber; Z=mocap_fig8R100_b0_free_x095_rot25
 #   slow lap first (bash ~/car_runs/oncar.sh slow_lap.sh ...) to check the start and the tape
 bash ~/car_runs/car_eval.sh --session-dir $S --policy runs/freePPON_s0/policy_final.npz --tag ppodr_zs_rubber_fig8r100 --plan $Z --laps 5 --runs 1
 python3 ~/car_runs/offset_score_1122.py $S/res_<k>.npz                       # gates; prints PACE=<p>
-python ~/ros2_ws/src/ilc_f1tenth/ilc2real/horizon_scale.py $S/res_<k>.npz    # -> HSCALE
+python ~/ros2_ws/src/ilc_f1tenth/distilc/horizon_scale.py $S/res_<k>.npz    # -> HSCALE
 PACE=<p> HSCALE=<x> bash ~/car_runs/stage_track_1122.sh ppodr rubber fig8r100   # 3 trials x 2 laps; Enter per trial
 bash ~/car_runs/car_eval.sh --session-dir $S --policy runs/hw/real_freePPON_rubber_fig8r100_1122_h<x>_p<p>/real_policy.npz \
   --tag freePPON_stage_rubber_fig8r100 --plan $Z --laps 5 --runs 1
@@ -72,7 +72,7 @@ python3 ~/car_runs/offset_score_1122.py $S/res_<zero-shot>.npz $S/res_<final>.np
 source ~/car_runs/car_env.sh plastic; Z=mocap_sq41R170CW_b0_free
 bash ~/car_runs/car_eval.sh --session-dir $S --policy runs/rmaN_s0/policy_final.npz --tag rma_zs_plastic_sq41free --plan $Z --laps 5 --runs 1
 python3 ~/car_runs/offset_score_1122.py $S/res_<k>.npz                       # gates; prints PACE=<p>
-python ~/ros2_ws/src/ilc_f1tenth/ilc2real/horizon_scale.py $S/res_<k>.npz    # -> HSCALE
+python ~/ros2_ws/src/ilc_f1tenth/distilc/horizon_scale.py $S/res_<k>.npz    # -> HSCALE
 PACE=<p> HSCALE=<x> bash ~/car_runs/stage_track_1122.sh rma plastic sq41free # refuses to start without PACE
 bash ~/car_runs/car_eval.sh --session-dir $S --policy runs/hw/real_rmaN_plastic_sq41free_1122_h<x>_p<p>/real_policy.npz \
   --tag rmaN_stage_plastic_sq41free --plan $Z --laps 5 --runs 1

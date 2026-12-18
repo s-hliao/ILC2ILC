@@ -12,7 +12,7 @@ From `~/ILC2ILC` on branch `quad`:
 The launcher sources Foxy, this workspace and env_tight.sh. It runs the primary
 v3drBtL_s0 checkpoint through the existing NumPy policy_runtime.Controller at
 40 Hz, with the trained slow start (30 A until 1 m/s). Use --policy to select
-another checkpoint, e.g. ilc_f1tenth/ilc2real/runs/v3drBtL_s2/policy_final.npz.
+another checkpoint, e.g. ilc_f1tenth/distilc/runs/v3drBtL_s2/policy_final.npz.
 
 Existing hardware stack, valid localization must already be
 running; this script never starts or stops those processes. The launch file's

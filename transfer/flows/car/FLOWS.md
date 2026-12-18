@@ -90,6 +90,6 @@ multi-body starts, design-friction reference; IN, field error / task-coord field
    `figs/field_err.png`, `figs/task_err.png`.
 
 **Inputs to copy:** listed in the header of `run_remaining.sh`.
-- The ilc2real code with the uncommitted hw_stage.py / ilc_core.py edits, plans_mu02_tight, the start networks +
+- The distilc code with the uncommitted hw_stage.py / ilc_core.py edits, plans_mu02_tight, the start networks +
   rma_adapt.npz, tracks_tight, mb_sim.
 - This directory, incl. `runs/*_s0_ladR_val_its` to skip their stages.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-fada_quad_tf.py --teacher fig4/rmat_s<s> --out fig4/fadaT_s<s> (2026-11-07, src/ilc_f1tenth/ilc2real/runs/screen/FADA_AUDIT_1107.md FULL
+fada_quad_tf.py --teacher fig4/rmat_s<s> --out fig4/fadaT_s<s> (2026-11-07, src/ilc_f1tenth/distilc/runs/screen/FADA_AUDIT_1107.md FULL
 FIDELITY, the quad): FADA's source pretraining (Xie et al. 2606.28476, Algorithm 1 S1-S5, Eq. 4.2 / 4.3, B.2) with fada_tf.py's transformers
 (H 30, K 6), exactly as fada_car_tf.py does for the car.
 
@@ -30,7 +30,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-sys.path.insert(0, "/home/henry/ilc_ws/src/ilc_f1tenth/ilc2real")          # fada_tf.py (shared with the car)
+sys.path.insert(0, "/home/henry/ilc_ws/src/ilc_f1tenth/distilc")          # fada_tf.py (shared with the car)
 ap = argparse.ArgumentParser()
 ap.add_argument("--teacher", required=True, help="the teacher run dir (it<k>/policy/policy.npz)")
 ap.add_argument("--final", type=int, default=300)

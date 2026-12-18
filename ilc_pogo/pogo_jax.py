@@ -124,7 +124,7 @@ def lane_jacobians(policy_fn, params, g, p, feedback='policy'):
 
 def _box_qp(Hl, g, lo, hi, x0, iters=600, polish=4):
     """(2026-12-06) min 1/2 x'Hl x + g'x s.t. lo <= x <= hi: FISTA + projected-Newton polish; copied from the car's
-    ilc2real_fix_1204/ilc_core._box_qp (verified there against scipy BVLS). Returns x and the KKT residual (inf-norm)."""
+    distilc/ilc_core._box_qp (verified there against scipy BVLS). Returns x and the KKT residual (inf-norm)."""
     v = jnp.ones(Hl.shape[0]) / jnp.sqrt(Hl.shape[0])
 
     def pw(v, _):

@@ -31,7 +31,7 @@ from matplotlib.collections import LineCollection  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 
 E = "/home/henry/ilc_ws/log/dilc/car_free/eval_free/"
-HW = "/home/henry/ilc_ws/src/ilc_f1tenth/ilc2real/runs/hw/"
+HW = "/home/henry/ilc_ws/src/ilc_f1tenth/distilc/runs/hw/"
 SEEDS = (0, 1)
 NETS = {"freePPON": "PPO + DR", "rmaN": "RMA"}
 COL = {"freePPON": B.STY["PPO + DR + DistILC"][0], "rmaN": B.INK}

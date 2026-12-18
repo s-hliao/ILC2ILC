@@ -11,7 +11,7 @@ ARGS=("$@"); SD=; POL=; TAG=
 for ((i=0; i<${#ARGS[@]}; i++)); do case "${ARGS[i]}" in
   --session-dir) SD=${ARGS[i+1]};; --policy) POL=${ARGS[i+1]}; PI=$((i+1));; --tag) TAG=${ARGS[i+1]};; --plan) PLAN=${ARGS[i+1]};; esac; done
 [ -n "$PLAN" ] && { bash $HOME/car_runs/check_offset_1122.sh "$PLAN" || exit 1; }   # (2026-11-22) per-track offset, RUNBOOK_1122
-H=$HOME/ros2_ws/src/ilc_f1tenth/ilc2real/hw_eval_requests.py
+H=$HOME/ros2_ws/src/ilc_f1tenth/distilc/hw_eval_requests.py
 [ -z "$POL" ] && exec python $H "$@"
 [ -n "$SD" ] && [ -n "$TAG" ] && [ -f "$POL" ] || { echo "!!! need --session-dir, --tag and an existing --policy"; exit 1; }
 case "$(realpath -m "$SD")" in /home/kathy/car_sessions/*) ;; *) echo "!!! --session-dir must be under /home/kathy/car_sessions (the car's folder)"; exit 1;; esac

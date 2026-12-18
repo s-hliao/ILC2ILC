@@ -1,8 +1,8 @@
-# ilc_f1tenth_hw: the F1TENTH hardware layer for ILC2Real
+# ilc_f1tenth_hw: the F1TENTH hardware layer for DistILC
 
 State estimation and actuation for the real car, ported from
 [LLA-Control/LLA-MPC-onboard](https://github.com/LLA-Control/LLA-MPC-onboard) (commit `f24fb84`, by the same lab). The
-car, its Fiala model and its current-controlled drive are the ones ILC2Real's networks are trained for (`../ilc_f1tenth/ilc2real`).
+car, its Fiala model and its current-controlled drive are the ones DistILC's networks are trained for (`../ilc_f1tenth/distilc`).
 
 ## What is where
 
@@ -37,7 +37,7 @@ car, its Fiala model and its current-controlled drive are the ones ILC2Real's ne
 - **`f1tenth_system.patch`** (`f1tenth_stack`):
   - `vesc.yaml`:
     - VESC duty limits +-1;
-    - **`current_command_min/max: -25 / 50 A`**: the current range ILC2Real's networks are trained for
+    - **`current_command_min/max: -25 / 50 A`**: the current range DistILC's networks are trained for
       (`car_model.NOMINAL`), tighter than LLA's +-55 A default;
   - `mux.yaml`: timeouts 0.5 s;
   - `joy_teleop.yaml`: LLA's joystick mapping, including a **stop deadman on axis 4 that outranks the controller** in
@@ -75,7 +75,7 @@ ros2 run ilc_f1tenth_hw drive_relay.py                # on the car
   - twist moderate (a filtered finite difference).
 
   Tune them together with `odom0_config` in `config/mocap.yaml`.
-- **Track frame.** ILC2Real's tracks are LLA's `mocap_*` tracks, in this mocap frame. The tight tracks
+- **Track frame.** DistILC's tracks are LLA's `mocap_*` tracks, in this mocap frame. The tight tracks
   (`make_tight_tracks.py`) are shortened about their own centre, so they sit inside the same space.
 
 ## Remote running (CycloneDDS, as LLA-MPC-f1tenth `llampc/utils/cyclonedds{car,laptop}.xml`)
@@ -101,9 +101,9 @@ ros2 launch ilc_f1tenth_hw opti_launch.py server_ip:=<Motive PC> client_ip:=<car
 # laptop
 source scripts/dds_env.sh laptop         # or: laptop --car-ip <car> --laptop-ip <laptop>
 ros2 topic hz /odometry/filtered         # discovery check: the car's EKF at its rate
-source ../ilc_f1tenth/ilc2real/env_tight.sh
+source ../ilc_f1tenth/distilc/env_tight.sh
 ros2 run ilc_f1tenth_hw net_runner.py --ros-args -p session_dir:=$HOME/car_session
-python ../ilc_f1tenth/ilc2real/hw_stage.py --backend manual --session-dir $HOME/car_session ...   # no shared mount needed
+python ../ilc_f1tenth/distilc/hw_stage.py --backend manual --session-dir $HOME/car_session ...   # no shared mount needed
 ```
 
 - **The watchdog stays on the car** (`opti_launch.py drive_relay:=true`, the default). If the WiFi drops, the car stops
@@ -169,7 +169,7 @@ colcon build --symlink-install --packages-up-to ilc_f1tenth_hw natnet_ros2
     - trial B: stopped `wall` at 0.506 m, braking.
   - natnet_ros2 (its README lists Foxy) was not built here: it downloads the NatNet SDK on its first build.
 
-## The interface the ILC2Real network uses (as LLA-MPC's `llampc_fiala_fixed.py`)
+## The interface the DistILC network uses (as LLA-MPC's `llampc_fiala_fixed.py`)
 
 The network's state is the Fiala car's `[X, Y, psi, vx, vy, r, omega_w, I, delta]`, at 40 Hz (`DT = 0.025`, as LLA-MPC).
 
@@ -187,7 +187,7 @@ pure pursuit (`jerk = 1.0`) below 0.1 m/s and current above.
 
 ## The network runner (`scripts/net_runner.py`)
 
-**What it runs.** Each control period goes through `../ilc_f1tenth/ilc2real/policy_runtime.Controller`: the controller step
+**What it runs.** Each control period goes through `../ilc_f1tenth/distilc/policy_runtime.Controller`: the controller step
 of `real_car.run`, i.e. exactly what every simulated result was measured with. `test_policy_runtime.py` replays simulated
 trials through it with identical actions, observations and plan indices, for networks, the slow-start launch and FADA. It
 covers the plan projection, the observation features, the network, and the launch controller: below `v_hand` (1.0 m/s) it
@@ -219,20 +219,20 @@ keeps braking. A trial also ends normally after its laps. (The simulations score
 - result: `res_<k>.npz` (`real_car.run`'s dict: `x, obs, mu, a, err, idx, applied, laps, failed, crash, handover, ...`; the
   "true" entries are the measured ones) and `res_<k>.json` (summary).
 
-Plans come from the same bank as the simulations: `source ../ilc_f1tenth/ilc2real/env_tight.sh` first (`F1T_PLANS`), with
+Plans come from the same bank as the simulations: `source ../ilc_f1tenth/distilc/env_tight.sh` first (`F1T_PLANS`), with
 the bank synced to the car. Since 2026-10-30 that is `plans_mu02_tight_m374` (the 3.74 kg car) and the goal plans are
 the `_free_v08` ones (the sideslip-free plan at 0.8 x speed, e.g. `mocap_square2fast_b0_free_v08`): one plan per track that
 both the plastic (mu 0.2) and the rubber tires can drive; the full-speed `_mu80` plans are power slides that put a
 gripping car into the wall. Run it with:
 ```bash
-source ../ilc_f1tenth/ilc2real/env_tight.sh
+source ../ilc_f1tenth/distilc/env_tight.sh
 ros2 run ilc_f1tenth_hw net_runner.py --ros-args -p session_dir:=$HOME/car_session   # (-p safety_ey:=1.0 is the default since 2026-10-30)
 ```
 
 **The hardware stage on the real car.** The 10-lap ladder recipe of the low-friction fix runs as
 `hw_stage.py --backend manual`, on the machine with the GPU, sharing the session dir with the car (a shared mount):
 ```bash
-cd ../ilc_f1tenth/ilc2real && source env_tight.sh
+cd ../ilc_f1tenth/distilc && source env_tight.sh
 python hw_stage.py --backend manual --session-dir <shared>/car_session --cars real --policy runs/v3drBtL_s0/policy_final.npz \
   --out runs/hw/real_car_ladder --iters 5 --goals mocap_square2fast_b25 mocap_figfast_b25 --goal-cycle 1 --goal-order worst \
   --fallback-suffix _mu80,_mu60 --fallback-on band --fallback-after 1 --fallback-revert 1 --eval-runs 1 --eval-laps 5
@@ -245,7 +245,7 @@ python hw_stage.py --backend manual --session-dir <shared>/car_session --cars re
   and scored square b25 `_mu80` at 2.8 cm.
 
 **Desk test of the runner over ROS 2 (no car).**
-`bash scripts/desk_test_runner.sh real_nom ../ilc_f1tenth/ilc2real/runs/v3drBtL_s0/policy_final.npz` runs
+`bash scripts/desk_test_runner.sh real_nom ../ilc_f1tenth/distilc/runs/v3drBtL_s0/policy_final.npz` runs
 `car_sim_node.py` + `net_runner.py`, needing `vesc_msgs` built. Results (2026-10-12):
 - the trained network on square b25: 2.05 laps, RMS e_y 4.1 cm, peak 9.3 cm;
 - a car started 0.45 m off the path and steered away: stopped `wall` at 0.506 m, braking.

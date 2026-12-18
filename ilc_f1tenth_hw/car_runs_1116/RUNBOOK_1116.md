@@ -39,8 +39,8 @@ Two stage experiments. **2026-11-19: both tracks moved one step faster** (sim sp
 ## Before flying
 1. **Install the car-side mocap fixes** from `src/ilc_f1tenth_hw/car_side_fix_1115/` (README there): the pose gate drops heading flips and position jumps. 56 of 255 flights were voided by these on 11-08/09.
 2. **Fix the VESC wire; charge the batteries.**
-3. **Plans:** `mocap_peanutM_b0_free_x150{.npz,_K.npy}` and `mocap_fig8R100_b0_free_x095_rot25{.npz,_K.npy}` are on the workstation (`~/ros2_ws/src/ilc_f1tenth/ilc2real/plans_nom06/`), identical to the sim's. dl-car was offline for the last copy: copy both there too if the car-side code reads plans.
-   - `ssh car "ls ~/ILC2ILC/ilc_f1tenth/ilc2real/plans_nom06 | grep -c 'peanutM_b0_free_x150\|fig8R100_b0_free_x095_rot25'"` should print 4.
+3. **Plans:** `mocap_peanutM_b0_free_x150{.npz,_K.npy}` and `mocap_fig8R100_b0_free_x095_rot25{.npz,_K.npy}` are on the workstation (`~/ros2_ws/src/ilc_f1tenth/distilc/plans_nom06/`), identical to the sim's. dl-car was offline for the last copy: copy both there too if the car-side code reads plans.
+   - `ssh car "ls ~/ILC2ILC/ilc_f1tenth/distilc/plans_nom06 | grep -c 'peanutM_b0_free_x150\|fig8R100_b0_free_x095_rot25'"` should print 4.
    - **Check the start pose:** the rotated figure-8 starts at (-0.50, 0.01) m, heading 50 deg (0.88 rad). Place the car there.
 4. **Copy `stage_track_1116.sh`** to `~/car_runs/` again (already there on the workstation, updated late 11-19: accepts `peanut150`, `peanut125` and `fig8x095`; 11-20 adds `fig8r100`).
 

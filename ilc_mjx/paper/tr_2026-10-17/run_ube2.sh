@@ -16,7 +16,7 @@ echo 3 > $P/fixbox/fly_tokens
 (
   while pgrep -f "goalfield.py fly" > /dev/null; do sleep 30; done
   echo 5 > $P/fixbox/fly_tokens; log "goal-field flights done: fly tokens 5; car seed-0 flows start"
-  ( cd /home/henry/ilc_ws/src/ilc_f1tenth/ilc2real && source env_tight.sh > /dev/null 2>&1
+  ( cd /home/henry/ilc_ws/src/ilc_f1tenth/distilc && source env_tight.sh > /dev/null 2>&1
     cd $F/car
     export JAX_PLATFORMS=cpu XLA_PYTHON_CLIENT_PREALLOCATE=false NUMBA_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
     export XLA_FLAGS="--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1"

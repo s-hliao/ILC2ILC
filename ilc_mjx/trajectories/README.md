@@ -1,4 +1,4 @@
-# Recorded Go1 jumps (ILC2Real, 2D goal plane, sim-to-sim on the CPU "real" robots)
+# Recorded Go1 jumps (DistILC, 2D goal plane, sim-to-sim on the CPU "real" robots)
 
 Ground-truth trajectories as the CPU robots (ilc_quad's async lockstep MuJoCo sims: `real_r1`, `real_s1`,
 `real_r4`, `real_r5`, `real_r4m`) recorded them, for replay. Each `<name>.npz` holds every jump of one source run, and

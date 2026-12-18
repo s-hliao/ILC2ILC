@@ -28,7 +28,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 WS = "/home/henry/ilc_ws"
 P = f"{WS}/log/dilc/plane"
-C = f"{WS}/src/ilc_f1tenth/ilc2real"
+C = f"{WS}/src/ilc_f1tenth/distilc"
 ROB = ("real_r1", "real_s1", "real_r4", "real_r5")
 ok = lambda x: (not x["fell"]) and abs(x["ex"]) <= 0.05 and abs(x["ez"]) <= 0.03
 mode = lambda g: "flat" if g[1] < 0.01 else "box"

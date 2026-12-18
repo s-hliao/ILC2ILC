@@ -37,10 +37,10 @@ import math
 import os
 import sys
 
-REPO = '/home/henry/ilc_ws/src/ilc_f1tenth/ilc2real'
+REPO = '/home/henry/ilc_ws/src/ilc_f1tenth/distilc'
 OUT = os.path.dirname(os.path.abspath(__file__))
 # the tight-track setup (env_tight.sh), set here so every worker sees it
-for k, v in dict(F1T_MU='0.2', F1T_PLANS=f'{REPO}/plans_mu02_tight', F1T_TRACKS=f'{REPO}/../lifted_linear_tire_20261009/tracks_tight',
+for k, v in dict(F1T_MU='0.2', F1T_PLANS=f'{REPO}/plans_mu02_tight', F1T_TRACKS=f'{REPO}/../tracks/tight',
                  F1T_SAFETY_EY='0.3', JAX_PLATFORMS='cpu', XLA_PYTHON_CLIENT_PREALLOCATE='false').items():
     if os.environ.get(k, v) != v:
         raise SystemExit(f'{k}={os.environ[k]} differs from the tight-track setup ({v})')

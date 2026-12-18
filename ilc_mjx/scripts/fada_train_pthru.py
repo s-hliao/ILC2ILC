@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-fada_train_pthru.py (2026-11-07, FADA audit, src/ilc_f1tenth/ilc2real/runs/screen/FADA_AUDIT_1107.md): fada_train.py with FADA's
+fada_train_pthru.py (2026-11-07, FADA audit, src/ilc_f1tenth/distilc/runs/screen/FADA_AUDIT_1107.md): fada_train.py with FADA's
 planner loss (Xie et al. Eq. 4.3): the planner is trained THROUGH the frozen IDM to reproduce the source (oracle) action,
   L_P = E || m * (I_frozen(o_k, P(o_k)) - a*_k) ||^2,  a*_k the privileged teacher's action at o_k (the planner rollouts: no action noise),
 instead of regressing P to the realized next error (the paper's weaker ablation). Two phases: --collect-only (the planner rollouts,
