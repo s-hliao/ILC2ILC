@@ -7,13 +7,13 @@ drone soccer"). Copy of walker_node_course.py (unchanged there) + mode 'cont':
   the trunk is within 0.2 m (no stop, no hold); a goal not reached within d / 0.8 + --extra s is MISSED and the next is given;
   after the last goal it stands. FALL / leaving the bounds -> damping -> RESET prompt -> ENTER: stands up, and a new continuous walk
   starts with the SAME goal and the rest; after --max-tries falls on one goal it is MISSED. Same rules as the sim
-  (matcha scripts/course_eval_cont.py). Logs: OUT_DIR/walks/walk_<j>.npz (one per continuous walk; per-step 'gi', meta events),
+  (matcha scoring/course_eval_multi.py). Logs: OUT_DIR/walks/walk_<j>.npz (one per continuous walk; per-step 'gi', meta events),
   OUT_DIR/course_state.json, OUT_DIR/course_summary.json.
 (2026-12-13) COURSE mode (user 12-13: "when it falls, we are asked to reset it, and it keeps walking. otherwise, continue until it
 reaches all goals"). Copy of walker_node_goal.py (unchanged there) + mode 'course':
     python3 walker_node_course.py course OUT_DIR --policy policies/P.npz --course courses/foam_c0.json --mocap-body-yaw-deg <fit>
   keys: s stand up | c start / resume the course | d damp (stops the course) | i info | q quit
-  The course file (matcha ilc_go1lla/scripts/make_course.py; the sim runs the same file: scripts/course_eval.py) lists WORLD goals.
+  The course file (matcha ilc_go1lla/scoring/make_course.py; the sim runs the same file: scoring/course_eval.py) lists WORLD goals.
   The robot walks them in order, each walk from where it stands. --bounds defaults to the course's bounds (leaving them aborts).
   After a walk:
     arrived (held within 0.2 m for 1 s)            -> next goal

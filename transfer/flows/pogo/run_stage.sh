@@ -13,5 +13,5 @@ jobs=()
 for s in 0 1 2; do
   jobs+=("nom_s$s runs/nom_s$s/policy_pick.npz" "drNomInit_s$s runs/drNomInit_s$s/policy_pick.npz" "ppo_dr_s$s runs/ppo_dr_s$s/policy_final.npz")
 done
-printf '%s\n' "${jobs[@]}" | xargs -P 8 -L 1 bash -c '[ -f '$OUT'/runs/$0_PF/summary.json ] || '$PY' -u hw_stage.py --policy $1 --out '$OUT'/runs/$0_PF --train-pert 1.0 --pert-fixed 1 --iters 6 --save-at 1 2 3 4 5 > '$OUT'/logs/$0_PF.log 2>&1'
+printf '%s\n' "${jobs[@]}" | xargs -P 8 -L 1 bash -c '[ -f '$OUT'/runs/$0_PF/summary.json ] || '$PY' -u training/hw_stage.py --policy $1 --out '$OUT'/runs/$0_PF --train-pert 1.0 --pert-fixed 1 --iters 6 --save-at 1 2 3 4 5 > '$OUT'/logs/$0_PF.log 2>&1'
 echo "$(date '+%F %T') STAGE_DONE" >> $OUT/logs/run_stage.log

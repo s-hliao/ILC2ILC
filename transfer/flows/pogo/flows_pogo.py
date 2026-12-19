@@ -33,6 +33,7 @@ for k in ('POGO_EVAL_SET', 'POGO_TEST_SEED', 'POGO_EVAL_TAG'):
     os.environ.pop(k, None)
 os.environ.setdefault('OMP_NUM_THREADS', '1')
 sys.path.insert(0, POGO)
+import pogo_paths                                     # noqa: E402,F401  (ilc_pogo's folders)
 
 import numpy as np                                    # noqa: E402
 

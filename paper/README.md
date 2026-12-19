@@ -37,8 +37,8 @@ cd ilc_f1tenth/distilc && source env_tight.sh
 Results notes stay with the code: `ilc_f1tenth/docs/NOTES.md` (car), `~/ilc_ws/log/dilc/plane/NOTES.md` (quadruped).
 
 ## pogo/ (toy 2-D SLIP pogo stick, 2026-10-13)
-- figures/fig1..fig8 (methods, budget, coverage, positivity, controls, cost, goal plane, data matching) -- src/ilc_pogo/figures.py
-- videos/*.gif (matplotlib animations) -- src/ilc_pogo/animate_pogo.py; results in src/ilc_pogo/NOTES.md
+- figures/fig1..fig8 (methods, budget, coverage, positivity, controls, cost, goal plane, data matching) -- src/ilc_pogo/figures/figures.py
+- videos/*.gif (matplotlib animations) -- src/ilc_pogo/figures/animate_pogo.py; results in src/ilc_pogo/docs/NOTES.md
 
 ## final/ (paper-ready figures, 2026-10-28)
 - final/*.{pdf,png}: the figures as they go into the paper; each generator lives in its own subfolder of final/ and writes

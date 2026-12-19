@@ -42,7 +42,7 @@ def default_config(variant='vel'):
     sc.cp = 0.0
     import os as _os
     if _os.environ.get('GOALWALK_CP', '0') == '1':  # (12-15g) balance: capture point outside the feet rectangle, as a lean angle,
-        sc.cp = -5.0                            # at the orientation term's scale (cost (cp_out / 0.28)^2); fullbody5.cp_out = same
+        sc.cp = -5.0                            # at the orientation term's scale (cost (cp_out / 0.28)^2); fullbody.cp_out = same
     if _os.environ.get('GOALWALK_NOVZ', '0') == '1':  # (12-15h, user: drop it) no vertical-velocity term
         sc.lin_vel_z = 0.0
     if variant == 'prog':                       # task reward instead of velocity shaping

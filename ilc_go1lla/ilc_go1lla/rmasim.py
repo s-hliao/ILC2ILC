@@ -1,7 +1,7 @@
 """(2026-11-26) The goal walker's RMA baseline in the stage simulator: GoalSimWalker with the RMA policy pi(s, z).
 mode 'teacher': z = the TRUE parameters of the simulated robot (privileged; an upper reference, not deployable);
-mode 'student': z_hat = phi(last H steps of (s, applied action)) from scripts/rma_adapt_goalwalker.py (the deployable RMA).
-z is computed exactly as TeacherWalker.priv in scripts/train_goalwalker_rma.py (check_priv() compares the two formulas' code).
+mode 'student': z_hat = phi(last H steps of (s, applied action)) from baselines/rma_adapt_goalwalker.py (the deployable RMA).
+z is computed exactly as TeacherWalker.priv in baselines/train_goalwalker_rma.py (check_priv() compares the two formulas' code).
 The logged obs_state is the network input [s, z_in] (61), so the stage's refit / anchors use it unchanged; in srb.make_G z_in is
 held at its logged value (the adaptation module is frozen and not differentiated).
 """

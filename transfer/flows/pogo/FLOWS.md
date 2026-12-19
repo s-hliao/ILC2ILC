@@ -120,7 +120,7 @@ Spec: `../SPEC.md`. Code: `flows_pogo.py` (compute / aggregate / portraits). Sta
 That is roughly 2.5–3 h with 8 processes, and less on an idle machine. Portraits only (`FLOWS_REDO_V1=0`) take about 10 min.
 
 **Inputs to copy.** Paths are absolute under `/home/henry/ilc_ws`: `POGO` in `flows_pogo.py`, and `cd` / `OUT` in `run_stage.sh`. Mirror that path or edit those lines.
-- `src/ilc_pogo/*.py`, including `hw_stage.py` with `--save-at`;
+- `src/ilc_pogo/` code folders, including `training/hw_stage.py` with `--save-at`;
 - `src/ilc_pogo/runs/{nom,drNomInit}_s{0,1,2}/policy_pick.npz`;
 - `src/ilc_pogo/runs/ppo_dr_s{0,1,2}/policy_final.npz`;
 - `src/ilc_pogo/runs/rmaR1_s0/`, `rmaR1full_s{1,2}/` (`policy_final.npz` and `rma_adapt.npz`);

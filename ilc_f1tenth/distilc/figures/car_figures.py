@@ -303,7 +303,7 @@ def fig6():
             ('PPO+DR + 10 (our stage)', 'ppo_dr_lap10', C['pink'], None)]
     arms = [x for x in arms if os.path.exists(os.path.join(ROOT, 'runs/hw', x[1], 'long_eval.json'))]
     if not arms:
-        print('fig6: no 10-lap long_eval.json yet (scheduler_lap10.py long_l10)')
+        print('fig6: no 10-lap long_eval.json here (made by long_eval.py, deleted 2026-12-18, in git history)')
         return
     fig, axs = plt.subplots(1, 2, figsize=(12.5, 4.2))
     w = 0.8 / len(arms)

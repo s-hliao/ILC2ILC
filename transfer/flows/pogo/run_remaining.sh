@@ -7,7 +7,7 @@
 # Paths: absolute /home/henry/ilc_ws (POGO in flows_pogo.py, cd in run_stage.sh). On another machine either mirror
 # that path or set ILC_WS below and fix the two absolute paths (flows_pogo.py: POGO; run_stage.sh: cd + OUT).
 # Inputs that must exist (copy them with the repo):
-#   src/ilc_pogo/*.py                                   (hw_stage.py with the append-only --save-at flag)
+#   src/ilc_pogo/{*.py,*/*.py}                          (training/hw_stage.py with the append-only --save-at flag)
 #   src/ilc_pogo/runs/{nom,drNomInit}_s{0,1,2}/policy_pick.npz, runs/ppo_dr_s{0,1,2}/policy_final.npz   (start nets)
 #   src/ilc_pogo/runs/rmaR1_s0/{policy_final,rma_adapt}.npz, runs/rmaR1full_s{1,2}/{policy_final,rma_adapt}.npz (RMA)
 #   src/ilc_pogo/runs/v3/fadaF2_s{0,1,2}_{zs,hw24}/real_*_policy.npz                                       (FADA)

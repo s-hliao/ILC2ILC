@@ -62,6 +62,7 @@ def compute_hops():
     draws drop DROP's first HOP_T s."""
     os.environ.setdefault("POGO_LEG", "servo")
     sys.path[:0] = ["/home/henry/ilc_ws/src/ilc_pogo"]
+    import pogo_paths  # noqa: F401  (ilc_pogo's folders)
     import common as C
     import policies
     import real_pogo as rp

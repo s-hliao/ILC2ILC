@@ -3,7 +3,7 @@
 reaches all goals"). Copy of walker_node_goal.py (unchanged there) + mode 'course':
     python3 walker_node_course.py course OUT_DIR --policy policies/P.npz --course courses/foam_c0.json --mocap-body-yaw-deg <fit>
   keys: s stand up | c start / resume the course | d damp (stops the course) | i info | q quit
-  The course file (matcha ilc_go1lla/scripts/make_course.py; the sim runs the same file: scripts/course_eval.py) lists WORLD goals.
+  The course file (matcha ilc_go1lla/scoring/make_course.py; the sim runs the same file: scoring/course_eval.py) lists WORLD goals.
   The robot walks them in order, each walk from where it stands. --bounds defaults to the course's bounds (leaving them aborts).
   After a walk:
     arrived (held within 0.2 m for 1 s)            -> next goal

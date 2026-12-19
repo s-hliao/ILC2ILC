@@ -8,7 +8,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-for _d in ('hardware', 'scoring', 'training', 'planning', 'sim'):
+for _d in ('figures', 'hardware', 'scoring', 'training', 'planning', 'sim'):
     _p = os.path.join(ROOT, _d)
     if _p not in sys.path:
         sys.path.insert(0, _p)

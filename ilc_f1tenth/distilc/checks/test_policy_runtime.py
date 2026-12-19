@@ -32,7 +32,10 @@ def replay(r, plan, policy, launch=None):
 
 def main():
     fails = 0
-    net = prt.load_policy(os.path.join(HERE, 'runs/hw/v3drBtL_s0_lad1_lap10/real_mu_policy.npz'))
+    net_p = os.path.join(HERE, 'runs/hw/v3drBtL_s0_lad1_lap10/real_mu_policy.npz')
+    if not os.path.exists(net_p):                # not in git; the network it was adapted from is
+        net_p = os.path.join(HERE, 'runs/v3drBtL_s0/policy_final.npz')
+    net = prt.load_policy(net_p)
     cases = [('net, real_nom, square b25', 'real_nom', 'mocap_square2fast_b25', net, None),
              ('net, real_mu, figfast b25 _mu80', 'real_mu', 'mocap_figfast_b25_mu80', net, None),
              ('net, real_lag, slow launch', 'real_lag', 'mocap_square2fast_b25', net, dict(v0=0.6, v_hand=1.0, current=8.0))]

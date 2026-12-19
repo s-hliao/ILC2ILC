@@ -2,7 +2,7 @@
 
 Companion to `distilc_theory.tex` (Assumption A, Assumption B, and (T1)–(T3) of the transfer proposition), checked
 against what each implementation actually computes. Written 2026-10-13 from the code:
-- pogo: `src/ilc_pogo/common.py`, `pogo_jax.py`, `hw_stage.py`;
+- pogo: `src/ilc_pogo/sim/common.py`, `sim/pogo_jax.py`, `training/hw_stage.py`;
 - quadruped: `src/ilc_mjx/ilc_mjx/jump.py`, `scripts/deploy.py`, `src/ilc_quad/scripts/dilc_execute.py`;
 - car: `src/ilc_f1tenth/distilc/sim/sim_jax.py`, `training/ilc_core.py`, `training/hw_stage.py`.
 

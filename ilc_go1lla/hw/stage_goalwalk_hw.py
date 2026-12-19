@@ -1,4 +1,4 @@
-"""DistILC stage for the GOAL-CONDITIONED Go1 walker on HARDWARE (2026-12-13). The math is scripts/stage_goalwalk.py's (the sim arms,
+"""DistILC stage for the GOAL-CONDITIONED Go1 walker on HARDWARE (2026-12-13). The math is stages/stage_goalwalk.py's (the sim arms,
 quad_hyp_jobs_1207.sh): progress rows vs the base network's walk on the NOMINAL sim robot, SRB G from the measured walk with the
 NOMINAL model (measured saturation, load stance, --max-lag), the CONSTRAINED step (--box 1: GN step solved inside |a| <= 1,
 ilc_go1lla/boxgn.py), rms cap, targets pi(o) + du, refit of the ONE network (anchor 0), rollback rule. The practice walks are the
@@ -20,7 +20,7 @@ rows FALL_MARGIN steps before (as the sim). Only the network's part of a walk is
 import argparse, glob, json, math, os, pickle, subprocess, sys, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..')); sys.path.insert(0, os.path.join(HERE, '..', 'scripts')); sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..')); sys.path.insert(0, HERE)
 from ilc_go1lla import srb as S, goalstage as GS, boxgn as BG   # noqa: E402
 import jax                                               # noqa: E402
 import jax.numpy as jnp                                  # noqa: E402

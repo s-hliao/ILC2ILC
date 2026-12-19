@@ -34,10 +34,10 @@ still stops at its limit, and so does its stand-in, `hardware/car_session_sim.py
 | `planning/` | tracks, drift plans and their LQR gains |
 | `training/` | training in simulation, the ILC stage on a "real" car |
 | `baselines/` | the methods we compare against |
-| `scoring/` | success rates, and recorded runs |
+| `scoring/` | success rates |
 | `hardware/` | everything that only serves the physical car |
 | `checks/` | tests |
-| `figures/` | figures, tables and videos |
+| `figures/` | every figure, table and video, and the scripts that record runs for them |
 
 Run every script from `distilc/`, with its folder: `python training/hw_stage.py ...`. Plans, `runs/`, `logs/` and `trajectories/` are
 directly in `distilc/`, and so is `env_tight.sh`, which the car's startup scripts load from that exact place.
@@ -52,7 +52,7 @@ Dated notes give script names without the folder.
 | run a baseline | `baselines/`, see below |
 | score networks | `scoring/ladder_eval.py`, `scoring/reeval.py`, `scoring/fig1_eval.py` |
 | queue and score flights on the car | `hardware/hw_eval_requests.py` |
-| rerun the December campaign | `camp_one.sh` |
+| rerun figure 2, the December campaign or the anchor test | `training/camp_one.sh` (its first lines explain the options) |
 
 Scripts import each other by plain name (`import car_model`). A new script in one of the folders needs these lines first; copy them
 from any script there:
@@ -87,6 +87,10 @@ Merged scripts, for commands in dated notes:
 | `make_orca_track.py FILE ...` | `make_tracks.py scaled FILE ...` |
 | `ladder_eval_runs.py`, `ladder_eval_launch.py` | `ladder_eval.py --runs`, `--launch` |
 | `fig1_eval_prac.py` | `fig1_eval.py --practised` |
+| `eval_zs_1208.py --out DIR --plans PLAN ... --nets NAME=PATH ...` | `fig1_eval.py OUT.json PATH ... --no-end PLAN ...` |
+| `sbX_one.sh "NET SEED" CPUSET` | `camp_one.sh --fig2 NET SEED CPUSET` |
+| `camp_anchor.sh ... ITERS ANCHOR_W BOX_OUT HELDOUT` | `ITERS=.. HELDOUT=1 camp_one.sh ... "--anchor-w .. --box-out .."` |
+| `rescore_comb_1204.sh` | `ladder_eval.py --runs` |
 | `diagram_car_1207.py` | `diagram_car_1208.py` |
 
 On 2026-12-18 about 280 one-off and superseded scripts were deleted. To get one back:

@@ -20,6 +20,7 @@ import numpy as np
 POGO = "/home/henry/ilc_ws/src/ilc_pogo"
 SERVO = "/home/henry/ilc_ws/log/pogo_servo"
 sys.path.insert(0, POGO)
+import pogo_paths                                             # noqa: E402,F401  (ilc_pogo's folders)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 import common as C                                            # noqa: E402

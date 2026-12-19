@@ -113,7 +113,23 @@ def _model_for(walker, soft, oracle=None):
     return model
 
 
-def _build(walker, n, W, nr, soft, row_fn_for, oracle=None):
+N_EXTRA = 36   # (12-15e) full training reward: foot slip 8, foot clearance 4, pose 12, action rate 12 (rows per step)
+CP_TAU = float(np.sqrt(0.28 / 9.81))   # (12-15g) LIP time constant at the Go1 trunk height: capture point = CoM + v * CP_TAU
+
+
+def cp_out(com_xy, v_xy, feet_xy, yaw):
+    """How far (m) the instantaneous capture point lies outside the rectangle spanned by the four feet (yaw frame); 0 inside.
+    The SAME function is the training reward term (goalwalk.py, cp scale -5 like orientation, cost (out / 0.28)^2)."""
+    xi = com_xy + v_xy * CP_TAU
+    c, s = jnp.cos(yaw), jnp.sin(yaw)
+    Rt = jnp.array([[c, s], [-s, c]])
+    f = (feet_xy - com_xy) @ Rt.T; x = Rt @ (xi - com_xy)
+    dx = jnp.maximum(0.0, jnp.maximum(x[0] - jnp.max(f[:, 0]), jnp.min(f[:, 0]) - x[0]))
+    dy = jnp.maximum(0.0, jnp.maximum(x[1] - jnp.max(f[:, 1]), jnp.min(f[:, 1]) - x[1]))
+    return jnp.sqrt(dx ** 2 + dy ** 2 + 1e-10)
+
+
+def _build(walker, n, W, nr, soft, row_fn_for, oracle=None, cp=False, full=False):
     env = walker.env
     model = _model_for(walker, soft, oracle)
     net = walker.net
@@ -135,47 +151,83 @@ def _build(walker, n, W, nr, soft, row_fn_for, oracle=None):
         d2 = mjx_env.step(model, d, q0 + a * scale, ns)
         return d2.qpos, d2.qvel
 
-    def rows_of(du, qpos, qvel, a_m, obs_m, last_a, goal, params):
-        row_fn = row_fn_for(goal)
+    feet = jnp.asarray(np.asarray(env._feet_site_id))
+
+    w_pose = jnp.array([1.0, 1.0, 0.1] * 4)
+
+    def extra_rows(d0, d1, qj1, a, a_prev, c1):
+        # the training reward's remaining terms at their training scales, as GN residuals (sqrt(scale) * quantity):
+        # feet_slip -0.1 * sum |v_xy foot|^2 * contact; feet_clearance -2.0 * sum |z - 0.1| * sqrt|v_xy|; pose +0.5 * exp(-sum w dq^2)
+        # (IRLS: weight exp(.) at the measured step, like the tracking kernel); action_rate -0.01 * |a - a_prev|^2
+        f0 = d0.site_xpos[feet]; f1 = d1.site_xpos[feet]
+        vxy = (f1[:, :2] - f0[:, :2]) / 0.02
+        slip = jnp.sqrt(0.1) * (c1[:, None] * vxy).ravel()
+        vn = jnp.sqrt(jnp.sum(vxy ** 2, 1) + 1e-6)
+        clear = jnp.sqrt(2.0 * jnp.abs(f1[:, 2] - 0.1) * jnp.sqrt(vn) + 1e-6)
+        dq = qj1 - q0
+        kp = jax.lax.stop_gradient(jnp.exp(-jnp.sum(w_pose * dq ** 2)))
+        pose = jnp.sqrt(0.5 * w_pose * kp) * dq
+        rate = jnp.sqrt(0.01) * (a - a_prev)
+        return jnp.concatenate([slip, clear, pose, rate])
+
+    def rows_of(du, qpos, qvel, a_m, obs_m, last_a, goal, params, contact):
+        # (12-15b) goal: (dg,) one goal, or (n, dg) the goal ACTIVE at each step (the objective continues across goal switches)
+        gseq = goal if goal.ndim == 2 else jnp.broadcast_to(goal, (n,) + goal.shape)
 
         def b(dx, k):
             dqp, dqv, dla = dx
+            k1 = jnp.minimum(k + 1, n - 1)
+            row_fn = row_fn_for(gseq[k1])
             d_p = data_at(qpos[k] + dqp, qvel[k] + dqv)
             d_0 = data_at(qpos[k], qvel[k])
-            o = obs_m[k] + (obs_nom(d_p, last_a[k] + dla, goal) - obs_nom(d_0, last_a[k], goal))
+            o = obs_m[k] + (obs_nom(d_p, last_a[k] + dla, gseq[k][:2]) - obs_nom(d_0, last_a[k], gseq[k][:2]))   # (12-15c) extra goal cols: cost only
             a = WE.policy_apply(net, params, {'state': o}) + du[k]
             qp1, qv1 = F(d_p, a)
             qp0, qv0 = F(d_0, a_m[k])
             dqp2, dqv2 = qp1 - qp0, qv1 - qv0
-            k1 = jnp.minimum(k + 1, n - 1)
             qp_r, qv_r = qpos[k1] + dqp2, qvel[k1] + dqv2
             R = quat_R(qp_r[3:7] / jnp.linalg.norm(qp_r[3:7]))
             r = row_fn(qp_r[:3], R, qv_r[:3], R @ qv_r[3:6], (k + 1) * 0.02)
+            if cp:                                                 # (12-15g) balance: capture point outside the feet, as a lean angle
+                d_r = data_at(qp_r, qv_r)
+                yaw = jnp.arctan2(R[1, 0], R[0, 0])
+                r = jnp.concatenate([r, jnp.array([jnp.sqrt(5.0) * cp_out(d_r.subtree_com[1][:2], qv_r[:2],
+                                                                          d_r.site_xpos[feet][:, :2], yaw) / 0.28])])
+            if full:
+                d_r = data_at(qp_r, qv_r)
+                r = jnp.concatenate([r, extra_rows(d_p, d_r, qp_r[7:19], a, last_a[k] + dla, contact[k1])])
             return (dqp2, dqv2, a - a_m[k]), r
         dx0 = (jnp.zeros(19), jnp.zeros(18), jnp.zeros(12))
         _, r = jax.lax.scan(b, dx0, jnp.arange(n - 1))
         nw = (n - 1) // W
-        return r[:nw * W].reshape(nw, W, nr).mean(1).ravel()
+        if not full:
+            return r[:nw * W].reshape(nw, W, nr).mean(1).ravel()
+        nb = nr - N_EXTRA
+        rw = r[:nw * W].reshape(nw, W, nr)
+        base = rw[:, :, :nb].mean(1)                                 # signed task rows: window mean (as before)
+        ext = jnp.sqrt(jnp.mean(rw[:, :, nb:] ** 2, 1) + 1e-8)       # per-step costs (slip, rate, ...): window RMS (no sign cancelling)
+        return jnp.concatenate([base, ext], 1).ravel()
 
-    def rows_and_G(qpos, qvel, a_m, obs_m, last_a, goal, params):
+    def rows_and_G(qpos, qvel, a_m, obs_m, last_a, goal, params, contact):
         du0 = jnp.zeros((n, 12), jnp.float32)
-        f = lambda du: rows_of(du, qpos, qvel, a_m, obs_m, last_a, goal, params)
+        f = lambda du: rows_of(du, qpos, qvel, a_m, obs_m, last_a, goal, params, contact)
         return f(du0), jax.jacfwd(f)(du0)
     return jax.jit(rows_and_G)
 
 
-def make_G_fb(walker, meas, goal, W=10, row_fn_for=None, nr=8, last_a0=None, soft=None, oracle=None):
+def make_G_fb(walker, meas, goal, W=10, row_fn_for=None, nr=8, last_a0=None, soft=None, oracle=None, cp=False, full=False):
     """walker: env.mj_model = the NOMINAL model, params = the CURRENT policy. meas: qpos (n, 19), qvel (n, 18), a (n, 12),
     obs_state (n, d). row_fn_for(goal) -> row function (traceable in goal). Returns rows (nw*nr,), G (nw*nr, n*12) numpy."""
     n = len(meas['a'])
-    key = (id(walker.env), n, W, nr, soft, row_fn_for, oracle)
+    key = (id(walker.env), n, W, nr, soft, row_fn_for, oracle, np.ndim(goal), cp, full)
     if key not in _CACHE:
-        _CACHE[key] = _build(walker, n, W, nr, soft, row_fn_for, oracle)
+        _CACHE[key] = _build(walker, n, W, nr, soft, row_fn_for, oracle, cp, full)
     a_m = jnp.asarray(meas['a'], jnp.float32)
     la0 = jnp.zeros(12) if last_a0 is None else jnp.asarray(last_a0, jnp.float32)
     last_a = jnp.concatenate([la0[None], a_m[:-1]], 0)
     rows, G = _CACHE[key](jnp.asarray(meas['qpos'], jnp.float32), jnp.asarray(meas['qvel'], jnp.float32), a_m,
-                          jnp.asarray(meas['obs_state'], jnp.float32), last_a, jnp.asarray(goal, jnp.float32), walker.params)
+                          jnp.asarray(meas['obs_state'], jnp.float32), last_a, jnp.asarray(goal, jnp.float32), walker.params,
+                          jnp.asarray(meas.get('contact', np.ones((n, 4))), jnp.float32))
     rows = np.asarray(rows)
     return rows, np.asarray(G).reshape(len(rows), n * 12)
 

@@ -1,4 +1,4 @@
-"""DistILC stage for the Go1 goal walker on HARDWARE (2026-11-21): scripts/stage_goal_nv.py (no re-walk, rollback, nominal-model G,
+"""DistILC stage for the Go1 goal walker on HARDWARE (2026-11-21): stages/stage_goal_nv.py (no re-walk, rollback, nominal-model G,
 anchored refit of the one network) with the practice walks flown by a backend instead of the perturbed MJX walker:
   --backend files    real robot. Iteration k: OUT/it<k>/policy.npz (hw/walker_core.Policy) + REQUEST.json {goals, policy}; then wait
                      for OUT/it<k>/walks/walk_<j>.npz (walker_node.py's logs, one per goal, in order). --remote USER@HOST:DIR mirrors
@@ -16,7 +16,7 @@ No per-iteration evaluation walks on hardware (evaluate the saved networks separ
 import argparse, glob, json, os, pickle, subprocess, sys, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..')); sys.path.insert(0, os.path.join(HERE, '..', 'scripts')); sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..')); sys.path.insert(0, HERE)
 from ilc_go1lla import walkenv as WE, srb as S          # noqa: E402
 import jax                                               # noqa: E402
 import jax.numpy as jnp                                  # noqa: E402

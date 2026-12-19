@@ -1,6 +1,6 @@
 """(2026-12-13) CONTINUOUS goal-to-goal walking on hardware (user 12-13: "just about continuous walking-to-goal behavior ... just like
 as in drone soccer"). One controller walks a CHAIN of goals without stopping, as the sim does (ilc_go1lla goalstage.ChainSimWalker,
-scripts/course_eval_cont.py):
+scoring/course_eval_multi.py):
   - the walk frame = the start pose, not turned (as walker_core_goal); the goals are given in that frame;
   - the network sees goal j; the step the trunk is within ARRIVE of it (switch on reach, no hold) goal j+1 is given;
   - goal j gets |g_j - g_{j-1}| / VMAX + EXTRA s (from the step it was given); then it is MISSED and goal j+1 is given;

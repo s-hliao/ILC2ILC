@@ -128,7 +128,21 @@ def load_stance(out, R=None, J=None, kin=None):
     return (Fz > FZ_STANCE).astype(np.float32)
 
 
-def make_G(walker, out, goal, W=10, pos_scale=0.05, yaw_scale=0.1, measured_sat=True, cmd_fn=None, row_fn=None, nr=None):
+CP_TAU = float(np.sqrt(0.28 / 9.81))   # (12-15i) as fullbody.CP_TAU
+
+
+def cp_out(com_xy, v_xy, feet_xy, yaw):
+    """(12-15i) = fullbody.cp_out: capture point (CoM + v * CP_TAU) outside the rectangle of the 4 feet (yaw frame), m."""
+    xi = com_xy + v_xy * CP_TAU
+    c, s = jnp.cos(yaw), jnp.sin(yaw)
+    Rt = jnp.array([[c, s], [-s, c]])
+    f = (feet_xy - com_xy) @ Rt.T; x = Rt @ (xi - com_xy)
+    dx = jnp.maximum(0.0, jnp.maximum(x[0] - jnp.max(f[:, 0]), jnp.min(f[:, 0]) - x[0]))
+    dy = jnp.maximum(0.0, jnp.maximum(x[1] - jnp.max(f[:, 1]), jnp.min(f[:, 1]) - x[1]))
+    return jnp.sqrt(dx ** 2 + dy ** 2 + 1e-10)
+
+
+def make_G(walker, out, goal, W=10, pos_scale=0.05, yaw_scale=0.1, measured_sat=True, cmd_fn=None, row_fn=None, nr=None, cp=False):
     """(11-24 hooks, default = unchanged) cmd_fn(p, yaw, k): the observation's last 3 entries (goal walker: the goal in the
     body frame); row_fn(p, R, t): the row vector at time t (length nr)."""
     NRr = NR if nr is None else nr
@@ -241,7 +255,12 @@ def make_G(walker, out, goal, W=10, pos_scale=0.05, yaw_scale=0.1, measured_sat=
             Rk = expm(dth2) @ meas['R'][jnp.minimum(k + 1, n - 1)]
             k1 = jnp.minimum(k + 1, n - 1)
             if row_fn is not None and getattr(row_fn, 'needs_vel', False):   # (12-13) task rows: world v, w of the perturbed state
-                return dx2, row_fn(pk, Rk, meas['v'][k1] + dx2[2], meas['w'][k1] + dx2[3], (k + 1) * DT)
+                r_ = row_fn(pk, Rk, meas['v'][k1] + dx2[2], meas['w'][k1] + dx2[3], (k + 1) * DT)
+                if cp:                                         # (12-15i) balance row: SRB CoM = trunk + R com_b, the model's feet
+                    pc = pk + Rk @ com_b; feet = meas['feet_w'][k1] + dx2[4]
+                    r_ = jnp.concatenate([r_, jnp.array([jnp.sqrt(5.0) * cp_out(pc[:2], (meas['v'][k1] + dx2[2])[:2], feet[:, :2],
+                                                                                 jnp.arctan2(Rk[1, 0], Rk[0, 0])) / 0.28])])
+                return dx2, r_
             return dx2, (row_vec(pk, Rk, (k + 1) * DT) if row_fn is None else row_fn(pk, Rk, (k + 1) * DT))
         dx0 = (jnp.zeros(3), jnp.zeros(3), jnp.zeros(3), jnp.zeros(3), jnp.zeros((4, 3)), jnp.zeros(12))
         _, r = jax.lax.scan(body, dx0, jnp.arange(n - 1))
